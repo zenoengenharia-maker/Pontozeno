@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ZENO"/>
 <title>ZENO Gestão</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -228,6 +229,7 @@ button{cursor:pointer}
 /* TIMEOUT WARNING */
 .timeout-bar{position:fixed;top:0;left:0;right:0;background:var(--amber);color:var(--navy);padding:6px 14px;font-size:11px;font-weight:700;text-align:center;z-index:300;display:none}
 
+.modo-ponto .summary-bar,.modo-ponto .filter-actions,.modo-ponto .tab-nav{display:none}
 /* ===== MÓDULOS NOVOS ===== */
 .ciclo-bar{background:var(--navy3);color:var(--gold);font-size:10px;font-weight:600;text-align:center;padding:5px 10px;letter-spacing:.3px}
 #selMes{flex:2;min-width:0}#selAno{flex:1;min-width:0}
@@ -266,6 +268,15 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
 .chip{border:1px solid var(--border);background:#fff;border-radius:20px;padding:5px 12px;font-size:10px;font-weight:700;color:var(--navy2)}
 .chip.on{background:var(--navy);color:var(--gold);border-color:var(--navy)}
 @media(max-width:420px){.mini-cards.sf .mini-card:first-child{grid-column:1/-1}.kv{grid-template-columns:1fr 1fr}.form-row3{grid-template-columns:1fr 1fr}}
+
+.ct-prev{background:#f0f2f8;border-radius:8px;padding:8px 10px;font-size:11px;margin-bottom:6px}.ct-prev:empty{display:none}.ct-prev div{display:flex;justify-content:space-between;padding:2px 0}.ct-prev .tot{border-top:1px solid #cbd5e1;margin-top:3px;padding-top:4px}
+.badge.b-gray{background:#e2e8f0;color:#475569}
+.tab-badge{background:var(--red);color:#fff;border-radius:9px;font-size:9px;padding:1px 6px;margin-left:5px;vertical-align:middle}
+.alerta-bol{background:#fff7e6;border:1px solid #f5c26b;border-radius:10px;padding:10px 12px;font-size:11px;margin-bottom:12px;line-height:1.5}.alerta-bol strong{display:block;margin-bottom:4px}
+.bol-filtros{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.chip{border:1px solid var(--border);background:#fff;border-radius:16px;padding:5px 12px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit}.chip.on{background:var(--navy);color:var(--gold);border-color:var(--navy)}
+.bol-busca{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px;font-family:inherit;margin-bottom:6px;background:#fff}
+.obra-nova{font-size:11px;margin-top:5px}.obra-nova input{padding:8px;border:1px solid var(--border);border-radius:8px;font-family:inherit}
+.badge.b-amber{background:#fff0d0;color:#9a6a00}
 
 @media(max-width:420px){
   .summary-bar{grid-template-columns:repeat(2,1fr)}
@@ -337,6 +348,8 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
     <button class="tab-btn" onclick="mudarAba('folha',this)">💰 Folha</button>
     <button class="tab-btn" onclick="mudarAba('pagamentos',this)">💳 Pagamentos</button>
     <button class="tab-btn" onclick="mudarAba('nf',this)">🧾 Notas Fiscais</button>
+    <button class="tab-btn" onclick="mudarAba('contratos',this)">📑 Contratos</button>
+    <button class="tab-btn" onclick="mudarAba('boletos',this)">📄 Boletos</button>
     <button class="tab-btn" onclick="mudarAba('forn',this)">🏭 Fornecedores</button>
     <button class="tab-btn" onclick="mudarAba('custos',this)">🧰 Custos</button>
     <button class="tab-btn" onclick="mudarAba('acordos',this)">🤝 Acordos</button>
@@ -522,13 +535,121 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
         <div class="form-field"><label>Nº parcelas</label><input id="acN" type="number" step="1" min="1" value="1" oninput="acAuto()"/></div>
         <div class="form-field"><label>Valor parcela</label><input id="acParc" type="number" step="0.01" min="0"/></div>
       </div>
-      <div class="form-field"><label>Vencimento da 1ª parcela</label><input id="acVenc1" type="date"/></div>
+      <div class="form-row">
+        <div class="form-field"><label>Vencimento da 1ª parcela</label><input id="acVenc1" type="date"/></div>
+        <div class="form-field"><label>Parcelas já pagas antes</label><input id="acPagas" type="number" step="1" min="0" value="0"/></div>
+      </div>
       <div class="form-field"><label>Observações</label><textarea id="acObs" style="height:55px;resize:none"></textarea></div>
       <p class="hint" id="acHint">As parcelas vencem de mês em mês. Se mudar a parcela, a última ajusta o resto.</p>
     </div>
     <div class="modal-footer">
       <button class="btn-sm gray" onclick="fechar('modalAc')">Cancelar</button>
       <button class="btn-sm gold" onclick="salvarAcordo()">✓ Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PARCELA -->
+<div id="modalParc" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header"><h3 id="parcTitle">Parcela</h3><button class="modal-close" onclick="fechar('modalParc')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-field"><label>Vencimento</label><input id="pVenc" type="date"/></div>
+        <div class="form-field"><label>Valor da parcela</label><input id="pValor" type="number" step="0.01" min="0"/></div>
+      </div>
+      <div class="form-field"><label>Situação</label><select id="pStatus"></select></div>
+      <div class="form-row">
+        <div class="form-field"><label>Data do pagamento</label><input id="pData" type="date"/></div>
+        <div class="form-field"><label>Valor efetivamente pago</label><input id="pValorPago" type="number" step="0.01" min="0"/></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:11px;margin:4px 0 10px"><input id="pCaixa" type="checkbox"/> Lançar no caixa (desmarque se foi pago antes do sistema)</label>
+      <div class="form-field"><label>Comprovante (foto ou PDF)</label><input id="pFile" type="file" accept="image/*,application/pdf" onchange="parcFileSel(this)"/><div id="pAnexo" style="margin-top:6px"></div></div>
+      <div class="form-field"><label>Observação</label><input id="pObs" type="text"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm gray" onclick="fechar('modalParc')">Cancelar</button>
+      <button class="btn-sm gold" onclick="salvarParc()">✓ Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VER COMPROVANTE -->
+<div id="modalAnexo" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header"><h3 id="anexoNome">Comprovante</h3><button class="modal-close" onclick="fechar('modalAnexo')">✕</button></div>
+    <div class="modal-body" id="anexoBody"></div>
+    <div class="modal-footer"><a id="anexoDl" class="btn-sm navy" style="text-decoration:none">⬇ Baixar</a><button class="btn-sm gray" onclick="fechar('modalAnexo')">Fechar</button></div>
+  </div>
+</div>
+
+<!-- MODAL CONTRATO -->
+<div id="modalCt" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header"><h3 id="ctTitle">Novo contrato</h3><button class="modal-close" onclick="fechar('modalCt')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-field"><label>Nome do contrato</label><input id="ctNome" type="text" placeholder="Ex: Contrato X"/></div>
+      <div class="form-row">
+        <div class="form-field"><label>Cliente / contratada</label><input id="ctContraparte" type="text"/></div>
+        <div class="form-field"><label>Situação</label><select id="ctDirecao"><option value="Receber">A receber (cliente paga a Zeno)</option><option value="Pagar">A pagar (Zeno paga)</option></select></div>
+      </div>
+      <div class="form-field"><label>Obra</label><select id="ctObra"></select><div id="ctObraNova"></div></div>
+      <div class="form-row3">
+        <div class="form-field"><label>Valor total</label><input id="ctTotal" type="number" step="0.01" min="0" oninput="ctAuto()"/></div>
+        <div class="form-field"><label>Entrada</label><input id="ctEntrada" type="number" step="0.01" min="0" oninput="ctAuto()"/></div>
+        <div class="form-field"><label>Data entrada</label><input id="ctDataEnt" type="date"/></div>
+      </div>
+      <div class="form-row3">
+        <div class="form-field"><label>Nº parcelas</label><input id="ctN" type="number" step="1" min="0" value="10" oninput="ctAuto()"/></div>
+        <div class="form-field"><label>Valor parcela</label><input id="ctParc" type="number" step="0.01" min="0" oninput="ctPrev()"/></div>
+        <div class="form-field"><label>1ª parcela</label><input id="ctVenc1" type="date"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Parcelas já quitadas</label><input id="ctPagas" type="number" step="1" min="0" value="0"/></div>
+        <div class="form-field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;font-size:11px;padding-top:10px"><input id="ctEntPaga" type="checkbox"/> Entrada já paga</label></div>
+      </div>
+      <div class="form-field"><label>Observações</label><textarea id="ctObs" style="height:55px;resize:none"></textarea></div>
+      <div id="ctPrev" class="ct-prev"></div>
+      <p class="hint" id="ctHint"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm gray" onclick="fechar('modalCt')">Cancelar</button>
+      <button class="btn-sm gold" onclick="salvarContrato()">✓ Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BOLETO -->
+<div id="modalBol" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header"><h3 id="bolTitle">Novo boleto</h3><button class="modal-close" onclick="fechar('modalBol')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-field"><label>Fornecedor</label><input id="bolForn" type="text" list="bolFornLista" placeholder="Comece a digitar..."/><datalist id="bolFornLista"></datalist></div>
+      <div class="form-field"><label>Descrição</label><input id="bolDesc" type="text" placeholder="Ex: cimento, areia, locação de andaime"/></div>
+      <div class="form-field"><label>Obra</label><select id="bolObra"></select><div id="bolObraNova"></div></div>
+      <div class="form-row">
+        <div class="form-field"><label>Vencimento</label><input id="bolVenc" type="date"/></div>
+        <div class="form-field"><label>Valor (R$)</label><input id="bolValor" type="number" step="0.01" min="0"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Avisar</label><select id="bolAviso"><option value="0">No dia do vencimento</option><option value="1">1 dia antes</option><option value="2">2 dias antes</option><option value="3">3 dias antes</option><option value="5">5 dias antes</option><option value="7">7 dias antes</option></select></div>
+        <div class="form-field"><label>Nº da nota fiscal</label><input id="bolNF" type="text"/></div>
+      </div>
+      <div id="bolQtdRow" class="form-field"><label>Quantidade de boletos (mensais, mesmo valor)</label><input id="bolQtd" type="number" step="1" min="1" max="36" value="1"/></div>
+      <div class="form-field"><label>Código de barras / linha digitável (opcional)</label><input id="bolCodigo" type="text"/></div>
+      <div class="form-field"><label>Anexar boleto (foto ou PDF)</label><input id="bolFBol" type="file" accept="image/*,application/pdf" onchange="bolFile(this,'fBol')"/></div>
+      <div class="form-field"><label>Anexar nota fiscal (foto ou PDF)</label><input id="bolFNf" type="file" accept="image/*,application/pdf" onchange="bolFile(this,'fNf')"/><div id="bolAnexos" style="margin-top:6px"></div></div>
+      <div id="bolPagoRow" style="display:none;gap:8px;flex-wrap:wrap">
+        <div class="form-field" style="flex:1"><label>Situação</label><select id="bolStatus"><option>Pendente</option><option>Pago</option></select></div>
+        <div class="form-field" style="flex:1"><label>Data pgto.</label><input id="bolDataPag" type="date"/></div>
+        <div class="form-field" style="flex:1"><label>Valor pago</label><input id="bolValorPago" type="number" step="0.01" min="0"/></div>
+      </div>
+      <div class="form-field"><label>Observações</label><textarea id="bolObs" style="height:50px;resize:none"></textarea></div>
+      <p class="hint">Ao marcar como pago, o valor sai automaticamente no Caixa da obra.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm gray" onclick="fechar('modalBol')">Cancelar</button>
+      <button class="btn-sm gold" onclick="salvarBoleto()">✓ Salvar</button>
     </div>
   </div>
 </div>
@@ -561,6 +682,12 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
 
 <script>
 'use strict';
+// ═══ NUVEM (Supabase) — cole aqui os 2 valores do passo a passo ═══
+// Deixe vazio para usar só neste aparelho (modo local).
+const SUPABASE_URL='';
+const SUPABASE_KEY='';
+const NUVEM_CFG=!!(SUPABASE_URL&&SUPABASE_KEY);
+const sb=(NUVEM_CFG&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
 // ═══ CONSTANTES ═══════════════════════════════════════════════
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const ST_CICLO=['P','F','M','O'],ST_LBL={P:'P',F:'F',M:'½',O:'★'},ST_CLS={P:'st-P',F:'st-F',M:'st-M',O:'st-O'};
@@ -594,13 +721,13 @@ const FUNCS_P=[
 ];
 
 // ═══ ESTADO ════════════════════════════════════════════════════
-let S={senha:SENHA_ADM,obras:[...OBRAS_P],funcs:[],registros:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],forn:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null};
+let S={senha:SENHA_ADM,obras:[...OBRAS_P],funcs:[],registros:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],contratos:[],boletos:[],forn:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null,papel:'admin',permObras:null,email:'',nuvemAtiva:false};
 let sheetsApiKey='',sheetsId='';
 
 // ═══ STORAGE ═══════════════════════════════════════════════════
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}}};
 function carregar(){S.senha=LS.get('z_senha',SENHA_ADM);S.obras=LS.get('z_obras',[...OBRAS_P]);S.funcs=LS.get('z_funcs',[...FUNCS_P]);S.registros=LS.get('z_reg',{});S.pagamentos=LS.get('z_pag',{});S.ocorrencias=LS.get('z_oc',{});carregarNovos();sheetsApiKey=localStorage.getItem('z_apikey')||'';sheetsId=localStorage.getItem('z_sheetid')||'';}
-function salvar(){LS.set('z_obras',S.obras);LS.set('z_funcs',S.funcs);LS.set('z_reg',S.registros);LS.set('z_pag',S.pagamentos);LS.set('z_oc',S.ocorrencias);salvarNovos();}
+function salvar(){if(S.nuvemAtiva){nuvemAgendar();return;}LS.set('z_obras',S.obras);LS.set('z_funcs',S.funcs);LS.set('z_reg',S.registros);LS.set('z_pag',S.pagamentos);LS.set('z_oc',S.ocorrencias);salvarNovos();}
 function salvarSenha(){LS.set('z_senha',S.senha);}
 
 // ═══ HELPERS ═══════════════════════════════════════════════════
@@ -623,14 +750,14 @@ function calcFunc(f,ck){const ck2=ck||chave(),dias=diasUteis(+ck2.split('-')[0],
 function getPag(fid){return S.pagamentos[chave()]?.[fid]??{adiantamento:0,pago:0,status:'Pendente',obs:''};}
 function setPag(fid,d){if(!S.pagamentos[chave()])S.pagamentos[chave()]={};S.pagamentos[chave()][fid]={...getPag(fid),...d};salvar();}
 function getOcs(fid){return S.ocorrencias?.[fid]||[];}
-function filtrados(){return S.obra==='Todas'?S.funcs.filter(f=>f.status!=='Demitido'):S.funcs.filter(f=>f.obra===S.obra&&f.status!=='Demitido');}
+function filtrados(){const ok=f=>f.status!=='Demitido'&&(!S.permObras||!S.permObras.length||S.permObras.includes(f.obra));return S.obra==='Todas'?S.funcs.filter(ok):S.funcs.filter(f=>f.obra===S.obra&&ok(f));}
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2800);}
 
 // ═══ TIMEOUT DE SESSÃO (30 min) ════════════════════════════════
 let _lastAct=Date.now(),_tmrSession;
 function resetTimeout(){_lastAct=Date.now();document.getElementById('timeoutBar').style.display='none';}
 function checkTimeout(){
-  const diff=Date.now()-_lastAct,limit=30*60*1000,warn=5*60*1000;
+  const diff=Date.now()-_lastAct,limit=(S.papel==='ponto'?720:30)*60*1000,warn=5*60*1000;
   if(diff>limit){fazerLogout();toast('⏱ Sessão expirada por inatividade.');}
   else if(diff>limit-warn){
     const left=Math.ceil((limit-diff)/60000);
@@ -644,7 +771,7 @@ document.addEventListener('touchstart',resetTimeout);
 
 // ═══ LOGIN ═════════════════════════════════════════════════════
 function toggleSheetsCfg(){const el=document.getElementById('sheetsCfg');el.style.display=el.style.display==='none'?'block':'none';}
-function fazerLogin(){
+function fazerLoginLocal(){
   const em=document.getElementById('inputEmail').value.trim().toLowerCase();
   const pw=document.getElementById('inputSenha').value;
   const err=document.getElementById('loginError');
@@ -661,7 +788,7 @@ function fazerLogin(){
   _tmrSession=setInterval(checkTimeout,30000);
 }
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').classList.contains('active'))fazerLogin();});
-function fazerLogout(){clearInterval(_tmrSession);document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').classList.add('active');document.getElementById('inputSenha').value='';document.getElementById('timeoutBar').style.display='none';}
+function fazerLogoutLocal(){clearInterval(_tmrSession);document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').classList.add('active');document.getElementById('inputSenha').value='';document.getElementById('timeoutBar').style.display='none';}
 
 // ═══ GOOGLE SHEETS ═════════════════════════════════════════════
 async function sincronizarSheets(){
@@ -686,7 +813,11 @@ function iniciarApp(){
   g('selAno').innerHTML=[2024,2025,2026,2027,2028].map(a=>`<option ${a===S.ano?'selected':''}>${a}</option>`).join('');
   montarSelMes();atualizarSelObra();render();summary();
 }
-function atualizarSelObra(){document.getElementById('selObra').innerHTML=`<option value="Todas">Todas as obras</option>`+S.obras.map(o=>`<option ${o===S.obra?'selected':''}>${o}</option>`).join('');}
+function atualizarSelObra(){
+  const perm=S.permObras&&S.permObras.length?S.permObras:null,lista=perm||S.obras,todas=!perm||perm.length>1;
+  if(!todas&&S.obra==='Todas')S.obra=lista[0];
+  document.getElementById('selObra').innerHTML=(todas?'<option value="Todas">Todas as obras</option>':'')+lista.map(o=>`<option ${o===S.obra?'selected':''}>${esc(o)}</option>`).join('');
+}
 function mudarPeriodo(){S.mes=+document.getElementById('selMes').value;S.ano=+document.getElementById('selAno').value;render();summary();}
 function filtrarObra(){S.obra=document.getElementById('selObra').value;render();summary();}
 function mudarAba(aba,btn){S.aba=aba;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();summary();window.scrollTo(0,0);}
@@ -706,15 +837,15 @@ function summary(){
 }
 
 // ═══ RENDER ════════════════════════════════════════════════════
-function render(){const m=document.getElementById('appMain');const map={ponto:renderPonto,folha:renderFolha,pagamentos:renderPagamentos,nf:renderNF,forn:()=>renderLanc('forn'),custos:()=>renderLanc('custos'),acordos:renderAcordos,caixa:renderCaixa,ocorrencias:renderOcorrencias,relatorios:renderRelatorios,equipe:renderEquipe,config:renderConfig};m.innerHTML=(map[S.aba]||renderPonto)();}
+function render(){const m=document.getElementById('appMain');const map={ponto:renderPonto,folha:renderFolha,pagamentos:renderPagamentos,nf:renderNF,forn:()=>renderLanc('forn'),custos:()=>renderLanc('custos'),acordos:renderAcordos,contratos:renderContratos,boletos:renderBoletos,caixa:renderCaixa,ocorrencias:renderOcorrencias,relatorios:renderRelatorios,equipe:renderEquipe,config:renderConfig};m.innerHTML=(map[S.aba]||renderPonto)();}
 
 // ── PONTO ─────────────────────────────────────────────────────
 function renderPonto(){
   const ff=filtrados(),dias=diasUteis(S.ano,S.mes),dn=['D','S','T','Q','Q','S','S'];
   const leg=`<div class="legend">${Object.entries(ST_LBL).map(([k,v])=>`<div class="legend-item"><div class="legend-dot ${ST_CLS[k]}">${v}</div>${k==='P'?'Presente':k==='F'?'Falta':k==='M'?'Meio':'Produção'}</div>`).join('')}<span style="font-size:9px;color:var(--muted);margin-left:auto">Toque para alterar</span></div>`;
   const thD=dias.map((d,i)=>{const dt=parseISO(d),dd=dt.getDate(),mo=(i===0||dd===1)?`<br><span style="color:#fff;font-size:7px;opacity:.9">${MESES[dt.getMonth()].slice(0,3)}</span>`:'';return`<th style="min-width:30px;width:30px;text-align:center;padding:6px 2px">${dd}<br><span style="opacity:.5;font-size:8px">${dn[dt.getDay()]}</span>${mo}</th>`;}).join('');
-  const lns=ff.map(f=>{const c=calcFunc(f);const cells=dias.map(d=>{const s=getSt(f.id,d);return`<td style="padding:3px;text-align:center"><button class="cell-btn ${ST_CLS[s]}" onclick="cicloPonto(${f.id},'${d}')">${ST_LBL[s]}</button></td>`;}).join('');return`<tr><td class="s-col" title="${esc(f.nome)}">${esc(f.nome)}<br><span class="func-tag">${f.funcao}</span></td><td><span class="obra-tag">${esc(f.obra.substring(0,5))}</span></td>${cells}<td style="text-align:center;font-weight:700;color:${c.fa>0?'var(--red)':'var(--green)'}">${c.fa}</td><td style="font-weight:700;color:var(--gold);white-space:nowrap;font-size:10px">${fmtBRL(c.rec)}</td></tr>`;}).join('');
-  return`${leg}<div class="ponto-wrapper"><table class="ponto-table"><thead><tr><th class="s-col" style="min-width:145px">Funcionário</th><th style="min-width:55px">Obra</th>${thD}<th style="min-width:45px">Faltas</th><th style="min-width:80px">A Receber</th></tr></thead><tbody>${lns}</tbody></table></div>`;
+  const lns=ff.map(f=>{const c=calcFunc(f);const cells=dias.map(d=>{const s=getSt(f.id,d);return`<td style="padding:3px;text-align:center"><button class="cell-btn ${ST_CLS[s]}" onclick="cicloPonto(${f.id},'${d}')">${ST_LBL[s]}</button></td>`;}).join('');return`<tr><td class="s-col" title="${esc(f.nome)}">${esc(f.nome)}<br><span class="func-tag">${f.funcao}</span></td><td><span class="obra-tag">${esc(f.obra.substring(0,5))}</span></td>${cells}<td style="text-align:center;font-weight:700;color:${c.fa>0?'var(--red)':'var(--green)'}">${c.fa}</td>${S.papel==='ponto'?'':`<td style="font-weight:700;color:var(--gold);white-space:nowrap;font-size:10px">${fmtBRL(c.rec)}</td>`}</tr>`;}).join('');
+  return`${leg}<div class="ponto-wrapper"><table class="ponto-table"><thead><tr><th class="s-col" style="min-width:145px">Funcionário</th><th style="min-width:55px">Obra</th>${thD}<th style="min-width:45px">Faltas</th>${S.papel==='ponto'?'':'<th style="min-width:80px">A Receber</th>'}</tr></thead><tbody>${lns}</tbody></table></div>`;
 }
 function cicloPonto(fid,dia){const cur=getSt(fid,dia),next=ST_CICLO[(ST_CICLO.indexOf(cur)+1)%ST_CICLO.length];if(!S.registros[chave()])S.registros[chave()]={};if(!S.registros[chave()][fid])S.registros[chave()][fid]={};S.registros[chave()][fid][dia]=next;salvar();render();summary();}
 
@@ -928,8 +1059,8 @@ function exportarCSVFolha(){const ff=filtrados(),rows=[['Funcionário','Função
 // ── OBRAS / SENHA ─────────────────────────────────────────────
 function adicionarObra(){const v=document.getElementById('inputNovaObra')?.value.trim();if(!v){toast('⚠️ Digite o nome!');return;}if(S.obras.includes(v)){toast('⚠️ Já existe!');return;}S.obras.push(v);salvar();atualizarSelObra();render();toast('✅ Obra adicionada!');}
 function removerObra(i){if(obraEmUso(S.obras[i])){toast('⚠️ Essa obra tem funcionários ou lançamentos!');return;}S.obras.splice(i,1);salvar();atualizarSelObra();render();toast('🗑 Obra removida.');}
-function alterarSenha(){const at=document.getElementById('senhaAtual')?.value,n1=document.getElementById('senhaNova1')?.value,n2=document.getElementById('senhaNova2')?.value;if(at!==S.senha){toast('❌ Senha atual incorreta!');return;}if(!n1||n1.length<4){toast('⚠️ Senha muito curta!');return;}if(n1!==n2){toast('❌ Senhas não conferem!');return;}S.senha=n1;salvarSenha();toast('✅ Senha alterada!');render();}
-function pedirResetDados(){document.getElementById('confirmMsg').innerHTML='⚠️ <strong>Apaga TODOS os dados.</strong> Tem certeza?';S.confirmCb=()=>{S.obras=[...OBRAS_P];S.funcs=[...FUNCS_P];S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];salvar();atualizarSelObra();render();summary();toast('✅ Dados resetados.');};document.getElementById('modalConfirm').style.display='flex';}
+function alterarSenha(){if(S.nuvemAtiva){alterarSenhaNuvem();return;}const at=document.getElementById('senhaAtual')?.value,n1=document.getElementById('senhaNova1')?.value,n2=document.getElementById('senhaNova2')?.value;if(at!==S.senha){toast('❌ Senha atual incorreta!');return;}if(!n1||n1.length<4){toast('⚠️ Senha muito curta!');return;}if(n1!==n2){toast('❌ Senhas não conferem!');return;}S.senha=n1;salvarSenha();toast('✅ Senha alterada!');render();}
+function pedirResetDados(){document.getElementById('confirmMsg').innerHTML='⚠️ <strong>Apaga TODOS os dados.</strong> Tem certeza?';S.confirmCb=()=>{S.obras=[...OBRAS_P];S.funcs=[...FUNCS_P];S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];salvar();atualizarSelObra();render();summary();toast('✅ Dados resetados.');};document.getElementById('modalConfirm').style.display='flex';}
 
 // ── MODAL FUNCIONÁRIO ─────────────────────────────────────────
 function abrirNovoFunc(){S.editingId=null;document.getElementById('modalFuncTitle').textContent='Novo Funcionário';['editNome','editDiaria','editSalario','editAdmissao'].forEach(id=>document.getElementById(id).value='');preencherObraSelect();document.getElementById('editFuncao').value='Pedreiro';document.getElementById('editStatus').value='Ativo';document.getElementById('modalFunc').style.display='flex';}
@@ -946,12 +1077,12 @@ function fecharConfirm(){document.getElementById('modalConfirm').style.display='
 // ═══════════════════════════════════════════════════════════════
 // MÓDULOS NOVOS: CICLO · NOTAS FISCAIS · ACORDOS · FORNECEDORES · CUSTOS · CAIXA
 // ═══════════════════════════════════════════════════════════════
-const CATS_ENT=['Recebimento NF','Aporte / Capital','Empréstimo entre obras','Saldo inicial','Outros'];
-const CATS_SAI=['Folha','Fornecedor','Acordo','Custo diverso','Imposto','Empréstimo entre obras','Outros'];
+const CATS_ENT=['Recebimento NF','Contrato','Aporte / Capital','Empréstimo entre obras','Saldo inicial','Outros'];
+const CATS_SAI=['Folha','Fornecedor','Acordo','Contrato','Custo diverso','Imposto','Empréstimo entre obras','Outros'];
 const CATS_CUSTO=['Material','Combustível','Aluguel de equipamento','Alimentação','Transporte / Frete','Manutenção','Água / Luz / Internet','Ferramentas','EPI / Segurança','Outros'];
 const TIPOS_ACORDO=['Trabalhista','Rescisão','Parcelamento de dívida','Fornecimento','Cível','Outro'];
 const RET_KEYS=[['iss','ISS'],['inss','INSS'],['irrf','IRRF'],['pis','PIS'],['cofins','COFINS'],['csll','CSLL']];
-const NOVAS_ABAS=['nf','acordos','forn','custos','caixa'];
+const NOVAS_ABAS=['nf','boletos','contratos','acordos','forn','custos','caixa'];
 const GERAL='Geral';
 let _uid=0;const uid=()=>Date.now()*100+(_uid++%100);
 const g=id=>document.getElementById(id);
@@ -960,19 +1091,19 @@ const abrirM=id=>{g(id).style.display='flex';};
 const obraOpts=sel=>[...S.obras,GERAL].map(o=>`<option ${o===sel?'selected':''}>${esc(o)}</option>`).join('');
 const obraOk=o=>S.obra==='Todas'||(o||GERAL)===S.obra;
 function confirmar(msg,cb){g('confirmMsg').innerHTML=msg;S.confirmCb=cb;abrirM('modalConfirm');}
-function obraEmUso(o){return S.funcs.some(f=>f.obra===o)||S.nfs.some(x=>x.obra===o)||S.caixa.some(x=>x.obra===o)||S.fpag.some(x=>x.obra===o)||S.custos.some(x=>x.obra===o)||S.acordos.some(x=>x.obra===o);}
+function obraEmUso(o){return S.funcs.some(f=>f.obra===o)||S.nfs.some(x=>x.obra===o)||S.caixa.some(x=>x.obra===o)||S.fpag.some(x=>x.obra===o)||S.custos.some(x=>x.obra===o)||S.acordos.some(x=>x.obra===o)||S.contratos.some(x=>x.obra===o)||S.boletos.some(x=>x.obra===o);}
 
 // ── Persistência ──────────────────────────────────────────────
 function carregarNovos(){
   const c=LS.get('z_cfg',{});
   S.cfg={...CFG_DEF,...c,ret:{...CFG_DEF.ret,...(c.ret||{})}};
-  S.nfs=LS.get('z_nf',[]);S.acordos=LS.get('z_acordos',[]);S.forn=LS.get('z_forn',[]);S.fpag=LS.get('z_fpag',[]);S.custos=LS.get('z_custos',[]);S.caixa=LS.get('z_caixa',[]);
+  S.nfs=LS.get('z_nf',[]);S.acordos=LS.get('z_acordos',[]);S.contratos=LS.get('z_contratos',[]);S.boletos=LS.get('z_boletos',[]);S.forn=LS.get('z_forn',[]);S.fpag=LS.get('z_fpag',[]);S.custos=LS.get('z_custos',[]);S.caixa=LS.get('z_caixa',[]);
   if(!LS.get('z_cyc2',false)){migrarRegistros();LS.set('z_cyc2',true);}
   const t=new Date();let m=t.getMonth(),a=t.getFullYear();
   if(t.getDate()<S.cfg.diaInicio){m--;if(m<0){m=11;a--;}}
   S.mes=m;S.ano=a;
 }
-function salvarNovos(){LS.set('z_cfg',S.cfg);LS.set('z_nf',S.nfs);LS.set('z_acordos',S.acordos);LS.set('z_forn',S.forn);LS.set('z_fpag',S.fpag);LS.set('z_custos',S.custos);LS.set('z_caixa',S.caixa);}
+function salvarNovos(){LS.set('z_cfg',S.cfg);LS.set('z_nf',S.nfs);LS.set('z_acordos',S.acordos);LS.set('z_contratos',S.contratos);LS.set('z_boletos',S.boletos);LS.set('z_forn',S.forn);LS.set('z_fpag',S.fpag);LS.set('z_custos',S.custos);LS.set('z_caixa',S.caixa);}
 // Dados antigos eram por dia do mês calendário (1..31). Converte para data ISO dentro do ciclo certo.
 function migrarRegistros(){
   const D=S.cfg.diaInicio,novo={};
@@ -996,7 +1127,7 @@ function migrarRegistros(){
 
 // ── Ciclo da folha ────────────────────────────────────────────
 function cicloTxt(){const c=cicloInfo(S.ano,S.mes);return`${fmtData(c.iniISO)} a ${fmtData(c.fimISO)}`;}
-function atualizarCicloBar(){const el=g('cicloBar');if(el)el.textContent=`📅 Ciclo da folha: ${cicloTxt()}${S.verTodos&&NOVAS_ABAS.includes(S.aba)?'  ·  mostrando TUDO':''}`;}
+function atualizarCicloBar(){const el=g('cicloBar');if(!el)return;const st={ok:' · ☁️ sincronizado',sync:' · ⏳ salvando...',erro:' · ⚠️ sem conexão'}[_nuvemSt]||'';el.textContent=`📅 Ciclo da folha: ${cicloTxt()}${S.verTodos&&NOVAS_ABAS.includes(S.aba)?'  ·  mostrando TUDO':''}${S.nuvemAtiva?st:''}`;}
 const inCiclo=d=>{if(S.verTodos)return true;if(!d)return false;const c=cicloInfo(S.ano,S.mes);return d>=c.iniISO&&d<=c.fimISO;};
 function toggleVerTodos(){S.verTodos=!S.verTodos;render();summary();}
 const btnVer=()=>`<button class="chip ${S.verTodos?'on':''}" onclick="toggleVerTodos()">${S.verTodos?'🗂 Tudo':'📅 Só o ciclo'}</button>`;
@@ -1033,6 +1164,8 @@ function aPagarCiclo(){
   t+=filtrados().reduce((s,f)=>s+Math.max(0,calcFunc(f).rec-(getPag(f.id).adiantamento||0)-(getPag(f.id).pago||0)),0);
   [...S.fpag,...S.custos].forEach(x=>{if(obraOk(x.obra)&&x.status==='Pendente'&&x.venc<=c.fimISO)t+=x.valor;});
   S.acordos.forEach(a=>{if(obraOk(a.obra))a.parcelas.forEach(p=>{if(!p.pago&&p.venc<=c.fimISO)t+=p.valor;});});
+  S.contratos.forEach(a=>{if(a.direcao!=='Receber'&&obraOk(a.obra))a.parcelas.forEach(p=>{if(!p.pago&&p.venc<=c.fimISO)t+=p.valor;});});
+  S.boletos.forEach(x=>{if(obraOk(x.obra)&&x.status==='Pendente'&&x.venc<=c.fimISO)t+=x.valor;});
   S.nfs.forEach(n=>{if(obraOk(n.obra)&&!n.impPago&&n.emissao<=c.fimISO)t+=calcNF(n).pagar;});
   return t;
 }
@@ -1170,27 +1303,157 @@ function delForn(id){
   confirmar('Excluir este fornecedor?',()=>{S.forn=S.forn.filter(x=>x.id!==id);salvar();render();toast('🗑 Removido.');});
 }
 
-// ── Acordos ───────────────────────────────────────────────────
-S.acOpen={};
+// ── Comprovantes (anexos) ─────────────────────────────────────
+// Modo local: guardados no aparelho (IndexedDB). Modo nuvem: Supabase Storage.
+const IDB={
+  _db:null,
+  open(){return new Promise((res,rej)=>{if(this._db)return res(this._db);const r=indexedDB.open('zeno_anexos',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>{this._db=r.result;res(r.result);};r.onerror=()=>rej(r.error);});},
+  async _op(modo,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('a',modo),rq=fn(t.objectStore('a'));t.oncomplete=()=>res(rq?rq.result:undefined);t.onerror=()=>rej(t.error);});},
+  put(k,v){return this._op('readwrite',s=>s.put(v,k));},
+  get(k){return this._op('readonly',s=>s.get(k));},
+  del(k){return this._op('readwrite',s=>s.delete(k));},
+  keys(){return this._op('readonly',s=>s.getAllKeys());}
+};
+async function comprimir(file){
+  if(!/^image\//.test(file.type))return file;
+  try{
+    const bmp=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.72));
+    return b&&b.size<file.size?b:file;
+  }catch{return file;}
+}
+async function anexoSalvar(file){
+  const blob=await comprimir(file);
+  if(blob.size>8*1024*1024){toast('⚠️ Arquivo grande demais (máx. 8 MB)');return null;}
+  const tipo=blob.type||file.type||'application/octet-stream',ext=tipo==='application/pdf'?'pdf':(tipo==='image/jpeg'?'jpg':(tipo.split('/')[1]||'bin'));
+  const meta={id:`${uid()}.${ext}`,nome:file.name||('comprovante.'+ext),tipo,tam:blob.size};
+  try{
+    if(S.nuvemAtiva){const {error}=await sb.storage.from('comprovantes').upload(meta.id,blob,{contentType:tipo,upsert:true});if(error)throw error;}
+    else await IDB.put(meta.id,blob);
+  }catch(e){console.error(e);toast('❌ Não consegui guardar o comprovante');return null;}
+  return meta;
+}
+async function anexoBlob(a){
+  if(S.nuvemAtiva){try{const {data,error}=await sb.storage.from('comprovantes').download(a.id);if(!error&&data)return data;}catch{}}
+  try{return await IDB.get(a.id)||null;}catch{return null;}
+}
+async function anexoRemover(a){
+  if(!a)return;
+  try{if(S.nuvemAtiva)await sb.storage.from('comprovantes').remove([a.id]);}catch{}
+  try{await IDB.del(a.id);}catch{}
+}
+async function anexosParaNuvem(){ // sobe para a nuvem o que estava só neste aparelho
+  try{for(const k of await IDB.keys()){const b=await IDB.get(k);if(!b)continue;const {error}=await sb.storage.from('comprovantes').upload(k,b,{contentType:b.type,upsert:true});if(!error)await IDB.del(k);}}catch(e){console.error(e);}
+}
+let _anexoUrl=null;
+async function verAnexo(a){
+  const b=await anexoBlob(a);if(!b){toast('⚠️ Comprovante não encontrado neste aparelho.');return;}
+  if(_anexoUrl)URL.revokeObjectURL(_anexoUrl);_anexoUrl=URL.createObjectURL(b);
+  g('anexoBody').innerHTML=/pdf/.test(a.tipo)?`<iframe src="${_anexoUrl}" style="width:100%;height:62vh;border:0"></iframe>`:`<img src="${_anexoUrl}" style="width:100%;border-radius:8px"/>`;
+  g('anexoNome').textContent=a.nome;g('anexoDl').href=_anexoUrl;g('anexoDl').setAttribute('download',a.nome);
+  abrirM('modalAnexo');
+}
+function blobParaDataURL(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b);});}
+
+// ── Parcelados (acordos e contratos usam a mesma estrutura) ──
+S.acOpen={};S.ctOpen={};S.parcEdit=null;
+const docDe=(k,id)=>(k==='acordo'?S.acordos:S.contratos).find(x=>x.id===id);
+const rotParc=(d,p)=>p.n===0?'Entrada':`${p.n}/${d.parcelas.filter(x=>x.n>0).length}`;
+const valParc=p=>p.pago&&p.valorPago!=null?p.valorPago:p.valor;
+const somaPago=d=>d.parcelas.filter(p=>p.pago).reduce((s,p)=>s+valParc(p),0);
+const somaAberto=d=>d.parcelas.filter(p=>!p.pago).reduce((s,p)=>s+p.valor,0);
+const ehReceber=(k,d)=>k==='contrato'&&d.direcao==='Receber';
 function addMes(s,k){const [y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1+k,1),ult=new Date(y,m+k,0).getDate();dt.setDate(Math.min(d,ult));return iso(dt);}
+function syncParcCaixa(kind,d,p){
+  const org=`${kind}:${d.id}:${p.n}`;
+  if(!p.pago||p.caixa===false){cxSync(org,null);return;}
+  const rec=ehReceber(kind,d);
+  cxSync(org,{tipo:rec?'Entrada':'Saída',categoria:kind==='acordo'?'Acordo':'Contrato',obra:d.obra,desc:kind==='acordo'?`${d.titulo} — parcela ${rotParc(d,p)} (${d.nome})`:`${d.nome} — ${rotParc(d,p)} (${d.contraparte||''})`,valor:valParc(p),data:p.dataPag||hoje()});
+}
+function parcRowsHtml(kind,d){
+  const h0=hoje(),c=cicloInfo(S.ano,S.mes),rec=ehReceber(kind,d);
+  return d.parcelas.map(p=>{
+    const atr=!p.pago&&p.venc<h0,nc=!p.pago&&p.venc>=c.iniISO&&p.venc<=c.fimISO;
+    return`<div class="parc-row"><span style="width:50px;font-weight:700">${rotParc(d,p)}</span><span class="grow">${fmtData(p.venc)} ${nc?'<span class="badge b-gold">ciclo</span>':''}${atr?'<span class="badge b-red">atrasada</span>':''}${p.pago?`<span class="badge b-green">${rec?'recebida':'paga'} ${fmtData(p.dataPag)}</span>`:''}${p.anterior?'<span class="badge b-gray">antes do sistema</span>':''}${p.anexo?` <a href="#" onclick="verAnexoParc('${kind}',${d.id},${p.n});return false" title="Ver comprovante" style="text-decoration:none">📎</a>`:''}</span><b>${fmtBRL(valParc(p))}</b><button class="btn-sm ${p.pago?'gray':'green'}" style="padding:5px 9px" onclick="togParc2('${kind}',${d.id},${p.n})">${p.pago?'↩':(rec?'✓ Receber':'✓ Pagar')}</button><button class="btn-sm navy" style="padding:5px 8px" onclick="abrirParc('${kind}',${d.id},${p.n})">✏️</button></div>`;}).join('');
+}
+function verAnexoParc(kind,id,n){const p=docDe(kind,id)?.parcelas.find(x=>x.n===n);if(p&&p.anexo)verAnexo(p.anexo);}
+function togParc2(kind,id,n){
+  const d=docDe(kind,id),p=d?.parcelas.find(x=>x.n===n);if(!p)return;
+  p.pago=!p.pago;p.dataPag=p.pago?hoje():'';p.valorPago=p.pago?p.valor:null;
+  if(p.pago)p.caixa=true;else p.anterior=false;
+  syncParcCaixa(kind,d,p);salvar();render();summary();
+  toast(p.pago?(ehReceber(kind,d)?'✅ Recebido — entrada no caixa':'✅ Pago — saída no caixa'):'↩ Desfeito');
+}
+// Editor de parcela (data, valor, comprovante, observação)
+function abrirParc(kind,id,n){
+  const d=docDe(kind,id),p=d?.parcelas.find(x=>x.n===n);if(!p)return;
+  S.parcEdit={kind,id,n,file:null,remover:false};
+  g('parcTitle').textContent=`${rotParc(d,p)} — ${kind==='acordo'?d.titulo:d.nome}`;
+  const rec=ehReceber(kind,d);
+  g('pStatus').innerHTML=`<option value="Pendente">Pendente</option><option value="Paga" ${p.pago?'selected':''}>${rec?'Recebida':'Paga'}</option>`;
+  g('pVenc').value=p.venc;g('pValor').value=p.valor;g('pData').value=p.dataPag||hoje();g('pValorPago').value=p.valorPago!=null?p.valorPago:p.valor;
+  g('pObs').value=p.obs||'';g('pCaixa').checked=p.caixa!==false&&!(p.anterior&&p.caixa===undefined);
+  if(p.anterior&&p.caixa===undefined)g('pCaixa').checked=false;
+  g('pFile').value='';anexoParcHtml(p);abrirM('modalParc');
+}
+function anexoParcHtml(p){
+  const e=S.parcEdit,cur=!e.remover&&p.anexo,nov=e.file;
+  g('pAnexo').innerHTML=(nov?`<div style="font-size:11px">📎 Novo: <strong>${esc(nov.name)}</strong> (será enviado ao salvar)</div>`:'')+(cur?`<div style="font-size:11px;margin-top:4px">📎 ${esc(p.anexo.nome)} <a href="#" onclick="verAnexo(docDe('${e.kind}',${e.id}).parcelas.find(x=>x.n===${e.n}).anexo);return false">Ver</a> · <a href="#" style="color:var(--red)" onclick="S.parcEdit.remover=true;anexoParcHtml(docDe('${e.kind}',${e.id}).parcelas.find(x=>x.n===${e.n}));return false">Remover</a></div>`:'')+(!nov&&!cur?'<div style="font-size:11px;color:var(--muted)">Nenhum comprovante anexado.</div>':'');
+}
+function parcFileSel(inp){const e=S.parcEdit;if(!e)return;e.file=inp.files[0]||null;anexoParcHtml(docDe(e.kind,e.id).parcelas.find(x=>x.n===e.n));}
+async function salvarParc(){
+  const e=S.parcEdit;if(!e)return;
+  const d=docDe(e.kind,e.id),p=d.parcelas.find(x=>x.n===e.n);
+  const venc=g('pVenc').value,valor=r2(num(g('pValor').value));
+  if(!venc||valor<=0){toast('⚠️ Informe data e valor da parcela!');return;}
+  let anexo=p.anexo||null;
+  if(e.remover&&anexo){await anexoRemover(anexo);anexo=null;}
+  if(e.file){const m=await anexoSalvar(e.file);if(!m)return;if(anexo)await anexoRemover(anexo);anexo=m;}
+  const pago=g('pStatus').value==='Paga';
+  p.venc=venc;p.valor=valor;p.pago=pago;p.anexo=anexo;p.obs=g('pObs').value.trim();
+  p.dataPag=pago?(g('pData').value||hoje()):'';p.valorPago=pago?(r2(num(g('pValorPago').value))||valor):null;
+  p.caixa=g('pCaixa').checked;if(!pago)p.anterior=false;
+  d.total=r2(d.parcelas.reduce((s,x)=>s+x.valor,0));
+  syncParcCaixa(e.kind,d,p);salvar();fechar('modalParc');S.parcEdit=null;render();summary();toast('✅ Parcela salva!');
+}
+// Relatório (PDF) de um acordo ou contrato, com comprovantes
+async function relatorioParcelado(kind,id){
+  const d=docDe(kind,id);if(!d)return;
+  const w=window.open('','_blank');if(!w){toast('⚠️ Libere os pop-ups do navegador');return;}
+  toast('⏳ Montando relatório...');
+  const rec=ehReceber(kind,d),h0=hoje(),pago=somaPago(d),aberto=somaAberto(d),np=d.parcelas.filter(p=>p.pago).length;
+  const rows=d.parcelas.map(p=>`<tr><td>${rotParc(d,p)}</td><td>${fmtData(p.venc)}</td><td class="r">${fmtBRL(p.valor)}</td><td>${p.pago?(rec?'Recebida':'Paga'):(p.venc<h0?'ATRASADA':'A vencer')}${p.anterior?' (antes do sistema)':''}</td><td>${fmtData(p.dataPag)}</td><td class="r">${p.pago?fmtBRL(valParc(p)):''}</td><td>${p.anexo?'Sim':''}</td><td>${esc(p.obs||'')}</td></tr>`).join('');
+  let imgs='';
+  for(const p of d.parcelas){
+    if(!p.anexo)continue;
+    const cap=`${rotParc(d,p)} — ${esc(p.anexo.nome)}`;
+    if(/^image\//.test(p.anexo.tipo)){try{const b=await anexoBlob(p.anexo);if(b)imgs+=`<div class="cmp"><div class="cap">${cap}</div><img src="${await blobParaDataURL(b)}"/></div>`;else imgs+=`<div class="cap">${cap} (arquivo indisponível)</div>`;}catch{imgs+=`<div class="cap">${cap} (arquivo indisponível)</div>`;}}
+    else imgs+=`<div class="cap">${cap} (PDF anexado no sistema)</div>`;
+  }
+  const info=kind==='acordo'?`<table><tbody><tr><td class="b">Com</td><td>${esc(d.nome)} (${esc(d.parte)})</td><td class="b">Tipo</td><td>${esc(d.tipo)}</td></tr><tr><td class="b">Obra</td><td>${esc(d.obra||GERAL)}</td><td class="b">Acordo</td><td>${esc(d.titulo)}</td></tr>${d.obs?`<tr><td class="b">Obs.</td><td colspan="3">${esc(d.obs)}</td></tr>`:''}</tbody></table>`:`<table><tbody><tr><td class="b">Contrato</td><td>${esc(d.nome)}</td><td class="b">${rec?'Cliente':'Contratada'}</td><td>${esc(d.contraparte||'—')}</td></tr><tr><td class="b">Obra</td><td>${esc(d.obra||GERAL)}</td><td class="b">Situação</td><td>${rec?'A receber':'A pagar'}</td></tr>${d.obs?`<tr><td class="b">Obs.</td><td colspan="3">${esc(d.obs)}</td></tr>`:''}</tbody></table>`;
+  abrirPDF(kind==='acordo'?'Relatório do Acordo':'Relatório do Contrato','Posição em '+fmtData(hoje()),info+sumBox([['Valor total',fmtBRL(d.total)],[rec?'Recebido':'Pago',fmtBRL(pago)],['Em aberto',fmtBRL(aberto)],['Parcelas quitadas',`${np}/${d.parcelas.length}`]])+`<h3>Relação de parcelas</h3><table><thead><tr><th>Parcela</th><th>Vencimento</th><th class="r">Valor</th><th>Situação</th><th>Data pgto.</th><th class="r">Valor ${rec?'recebido':'pago'}</th><th>Comprov.</th><th>Observação</th></tr></thead><tbody>${rows}</tbody></table>${imgs?`<h3>Comprovantes</h3>${imgs}`:''}`,w);
+}
+
+// ── Acordos ───────────────────────────────────────────────────
 function renderAcordos(){
   const h0=hoje(),c=cicloInfo(S.ano,S.mes);
-  const l=S.acordos.filter(a=>obraOk(a.obra)).map(a=>({a,pg:a.parcelas.filter(p=>p.pago).reduce((s,p)=>s+p.valor,0)})).sort((x,y)=>((x.a.total-x.pg)<=0)-((y.a.total-y.pg)<=0)||x.a.titulo.localeCompare(y.a.titulo));
+  const l=S.acordos.filter(a=>obraOk(a.obra)).sort((x,y)=>((somaAberto(x))<=0)-((somaAberto(y))<=0)||x.titulo.localeCompare(y.titulo));
   let tot=0,pg=0,noCiclo=0,atraso=0,pagoCiclo=0;
-  l.forEach(({a})=>a.parcelas.forEach(p=>{tot+=p.valor;if(p.pago){pg+=p.valor;if(inCiclo(p.dataPag))pagoCiclo+=p.valor;}else{if(p.venc<=c.fimISO&&(S.verTodos||p.venc>=c.iniISO))noCiclo+=p.valor;if(p.venc<h0)atraso+=p.valor;}}));
+  l.forEach(a=>a.parcelas.forEach(p=>{tot+=p.valor;if(p.pago){pg+=valParc(p);if(inCiclo(p.dataPag))pagoCiclo+=valParc(p);}else{if(p.venc<=c.fimISO&&(S.verTodos||p.venc>=c.iniISO))noCiclo+=p.valor;if(p.venc<h0)atraso+=p.valor;}}));
   let h=`<div class="topbar-tab"><h2 class="sec-title">🤝 Acordos</h2><div style="display:flex;gap:6px">${btnVer()}<button class="btn-sm gold" onclick="abrirAcordo()">+ Novo acordo</button></div></div>
-  <div class="mini-cards sf"><div class="mini-card"><div class="mc-label">Total em acordos</div><div class="mc-val">${fmtBRL(tot)}</div></div><div class="mini-card"><div class="mc-label">Já pago</div><div class="mc-val green">${fmtBRL(pg)}</div></div><div class="mini-card"><div class="mc-label">Em aberto</div><div class="mc-val amber">${fmtBRL(tot-pg)}</div></div></div>
+  <div class="mini-cards sf"><div class="mini-card"><div class="mc-label">Total em acordos</div><div class="mc-val">${fmtBRL(tot)}</div></div><div class="mini-card"><div class="mc-label">Já pago</div><div class="mc-val green">${fmtBRL(pg)}</div></div><div class="mini-card"><div class="mc-label">Em aberto</div><div class="mc-val amber">${fmtBRL(l.reduce((s,a)=>s+somaAberto(a),0))}</div></div></div>
   <div class="mini-cards sf"><div class="mini-card navy"><div class="mc-label" style="color:rgba(255,255,255,.5)">Parcelas do ciclo</div><div class="mc-val gold">${fmtBRL(noCiclo)}</div></div><div class="mini-card"><div class="mc-label">Pago no ciclo</div><div class="mc-val green">${fmtBRL(pagoCiclo)}</div></div><div class="mini-card"><div class="mc-label">Em atraso</div><div class="mc-val red">${fmtBRL(atraso)}</div></div></div>`;
   if(!l.length)return h+`<div class="empty">Nenhum acordo cadastrado.<br>Toque em <strong>+ Novo acordo</strong>.</div>`;
-  l.forEach(({a,pg:pago})=>{
-    const n=a.parcelas.length,np=a.parcelas.filter(p=>p.pago).length,rest=r2(a.total-pago),pct=a.total>0?Math.round(pago/a.total*100):0;
-    const rows=a.parcelas.map(p=>{const atr=!p.pago&&p.venc<h0,nc=!p.pago&&p.venc>=c.iniISO&&p.venc<=c.fimISO;return`<div class="parc-row"><span style="width:34px;font-weight:700">${p.n}/${n}</span><span class="grow">${fmtData(p.venc)} ${nc?'<span class="badge b-gold">ciclo</span>':''}${atr?'<span class="badge b-red">atrasada</span>':''}${p.pago?`<span class="badge b-green">paga ${fmtData(p.dataPag)}</span>`:''}</span><b>${fmtBRL(p.valor)}</b><button class="btn-sm ${p.pago?'gray':'green'}" style="padding:5px 9px" onclick="togParc(${a.id},${p.n})">${p.pago?'↩':'✓ Pagar'}</button></div>`;}).join('');
+  l.forEach(a=>{
+    const n=a.parcelas.length,np=a.parcelas.filter(p=>p.pago).length,pago=somaPago(a),rest=somaAberto(a),pct=a.total>0?Math.min(100,Math.round(pago/a.total*100)):0;
     h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(a.titulo)}</div><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(a.nome)} <span class="badge b-blue">${esc(a.parte)}</span><span class="badge b-gray">${esc(a.tipo)}</span> <span class="obra-tag">${esc(a.obra||GERAL)}</span></div></div><div class="lanc-val">${fmtBRL(a.total)}</div></div>
-    <div class="kv"><div>Parcela<b>${fmtBRL(a.parcelas[0]?.valor||0)}</b></div><div>Pagas<b>${np}/${n}</b></div><div>Restante<b class="${rest>0?'red':'green'}">${fmtBRL(rest)}</b></div></div>
+    <div class="kv"><div>Parcela<b>${fmtBRL(a.parcelas[0]?.valor||0)}</b></div><div>Pagas<b>${np}/${n}</b></div><div>Falta pagar<b class="${rest>0?'red':'green'}">${fmtBRL(rest)}</b></div></div>
     <div class="prog"><div style="width:${pct}%"></div></div>
     ${a.obs?`<div style="font-size:10px;color:var(--muted);margin-top:8px">📝 ${esc(a.obs)}</div>`:''}
-    <details class="parc" ${S.acOpen[a.id]?'open':''} ontoggle="S.acOpen[${a.id}]=this.open"><summary>Parcelas (${n})</summary>${rows}</details>
-    <div class="lanc-actions"><button class="btn-sm navy" onclick="abrirAcordo(${a.id})">✏️ Editar</button><button class="btn-sm red" onclick="delAcordo(${a.id})">🗑</button></div></div>`;
+    <details class="parc" ${S.acOpen[a.id]?'open':''} ontoggle="S.acOpen[${a.id}]=this.open"><summary>Parcelas (${n})</summary>${parcRowsHtml('acordo',a)}</details>
+    <div class="lanc-actions"><button class="btn-sm navy" onclick="abrirAcordo(${a.id})">✏️ Editar</button><button class="btn-sm purple" onclick="relatorioParcelado('acordo',${a.id})">🖨 Relatório</button><button class="btn-sm red" onclick="delAcordo(${a.id})">🗑</button></div></div>`;
   });
   return h;
 }
@@ -1204,9 +1467,10 @@ function abrirAcordo(id){
   g('acObra').innerHTML=obraOpts(a?a.obra:(S.obra!=='Todas'?S.obra:GERAL));
   g('acNome').value=a?a.nome:'';g('acTitulo').value=a?a.titulo:'';g('acObs').value=a?(a.obs||''):'';
   g('acTotal').value=a?a.total:'';g('acN').value=a?a.parcelas.length:1;g('acParc').value=a?(a.parcelas[0]?.valor||''):'';g('acVenc1').value=a?a.parcelas[0]?.venc:hoje();
+  g('acPagas').value=a?a.parcelas.filter(p=>p.pago).length:0;
   const trava=!!(a&&a.parcelas.some(p=>p.pago));
-  ['acTotal','acN','acParc','acVenc1'].forEach(i=>{g(i).disabled=trava;});
-  g('acHint').textContent=trava?'Já existem parcelas pagas: valores e datas ficam travados. Para refazer, desfaça os pagamentos.':'As parcelas vencem de mês em mês. Se mudar a parcela, a última ajusta o resto.';
+  ['acTotal','acN','acParc','acVenc1','acPagas'].forEach(i=>{g(i).disabled=trava;});
+  g('acHint').textContent=trava?'Já existem parcelas pagas: valores e datas ficam travados aqui. Ajuste cada parcela no ✏️ dela (data, valor, comprovante).':'As parcelas vencem de mês em mês. Se mudar a parcela, a última ajusta o resto. Em "já pagas antes" informe quantas parcelas já foram quitadas antes de usar o sistema (elas ficam registradas, sem mexer no caixa).';
   abrirM('modalAc');
 }
 function salvarAcordo(){
@@ -1215,25 +1479,252 @@ function salvarAcordo(){
   if(!nome){toast('⚠️ Informe o nome!');return;}
   let parcelas=a?a.parcelas:[],total=a?a.total:0;
   if(regen){
-    total=r2(num(g('acTotal').value));const n=Math.max(1,parseInt(g('acN').value)||1),parc=r2(num(g('acParc').value)||total/n),v1=g('acVenc1').value;
+    total=r2(num(g('acTotal').value));const n=Math.max(1,parseInt(g('acN').value)||1),parc=r2(num(g('acParc').value)||total/n),v1=g('acVenc1').value,ja=Math.min(n,Math.max(0,parseInt(g('acPagas').value)||0));
     if(total<=0||!v1){toast('⚠️ Informe valor total e 1º vencimento!');return;}
     const ult=r2(total-parc*(n-1));
     if(n>1&&ult<=0){toast('⚠️ Parcela × quantidade passa do valor total!');return;}
-    const old=a?a.parcelas:[];
-    parcelas=Array.from({length:n},(_,i)=>({n:i+1,venc:addMes(v1,i),valor:i===n-1?(n===1?total:ult):parc,pago:false,dataPag:''}));
-    old.forEach(p=>cxSync(`acordo:${a.id}:${p.n}`,null));
+    (a?a.parcelas:[]).forEach(p=>cxSync(`acordo:${a.id}:${p.n}`,null));
+    parcelas=Array.from({length:n},(_,i)=>{const v=i===n-1?(n===1?total:ult):parc,venc=addMes(v1,i),antes=i<ja;return{n:i+1,venc,valor:v,pago:antes,dataPag:antes?venc:'',valorPago:antes?v:null,anterior:antes,caixa:!antes,obs:antes?'Pago antes do sistema':'',anexo:null};});
   }
   const d={parte:g('acParte').value,tipo,nome,titulo,obra:g('acObra').value,obs:g('acObs').value.trim(),total,parcelas};
   if(a)Object.assign(a,d);else S.acordos.push({id:uid(),...d});
   salvar();fechar('modalAc');render();summary();toast('✅ Acordo salvo!');
 }
-function togParc(aid,n){
-  const a=S.acordos.find(x=>x.id===aid),p=a?.parcelas.find(x=>x.n===n);if(!p)return;
-  p.pago=!p.pago;p.dataPag=p.pago?hoje():'';
-  cxSync(`acordo:${aid}:${n}`,p.pago?{tipo:'Saída',categoria:'Acordo',obra:a.obra,desc:`${a.titulo} — parcela ${n}/${a.parcelas.length} (${a.nome})`,valor:p.valor,data:p.dataPag}:null);
-  salvar();render();summary();toast(p.pago?'✅ Parcela paga — saída no caixa':'↩ Pagamento desfeito');
+function delAcordo(id){confirmar('Excluir este acordo, os pagamentos dele no caixa e os comprovantes?',async()=>{const a=S.acordos.find(x=>x.id===id);if(a)for(const p of a.parcelas)await anexoRemover(p.anexo);S.acordos=S.acordos.filter(x=>x.id!==id);cxRemover(`acordo:${id}:`);salvar();render();summary();toast('🗑 Acordo excluído.');});}
+
+// ── Contratos ─────────────────────────────────────────────────
+function renderContratos(){
+  const h0=hoje(),c=cicloInfo(S.ano,S.mes);
+  const l=S.contratos.filter(x=>obraOk(x.obra)).sort((x,y)=>(somaAberto(x)<=0)-(somaAberto(y)<=0)||x.nome.localeCompare(y.nome));
+  const R=l.filter(x=>x.direcao==='Receber'),P=l.filter(x=>x.direcao!=='Receber');
+  const sm=(arr,f)=>arr.reduce((s,x)=>s+f(x),0),noCic=arr=>{let t=0;arr.forEach(d=>d.parcelas.forEach(p=>{if(!p.pago&&p.venc<=c.fimISO)t+=p.valor;}));return t;};
+  const bloco=(arr,rot)=>`<div class="mini-cards sf"><div class="mini-card navy"><div class="mc-label" style="color:rgba(255,255,255,.5)">${rot==='R'?'Contratado a receber':'Contratado a pagar'}</div><div class="mc-val gold">${fmtBRL(sm(arr,x=>x.total))}</div></div><div class="mini-card"><div class="mc-label">${rot==='R'?'Já recebido':'Já pago'}</div><div class="mc-val green">${fmtBRL(sm(arr,somaPago))}</div></div><div class="mini-card"><div class="mc-label">${rot==='R'?'Falta receber':'Falta pagar'}</div><div class="mc-val ${rot==='R'?'amber':'red'}">${fmtBRL(sm(arr,somaAberto))}</div></div></div><div style="font-size:10px;color:var(--muted);margin:-4px 0 12px">Até o fim do ciclo (${fmtData(c.fimISO)}): <strong>${fmtBRL(noCic(arr))}</strong> ${rot==='R'?'a receber':'a pagar'}</div>`;
+  let h=`<div class="topbar-tab"><h2 class="sec-title">📑 Contratos</h2><button class="btn-sm gold" onclick="abrirContrato()">+ Novo contrato</button></div>`;
+  if(R.length||!P.length)h+=bloco(R,'R');
+  if(P.length)h+=bloco(P,'P');
+  if(!l.length)return h+`<div class="empty">Nenhum contrato cadastrado.<br>Toque em <strong>+ Novo contrato</strong>: entrada + parcelas mensais.</div>`;
+  l.forEach(d=>{
+    const rec=d.direcao==='Receber',n=d.parcelas.filter(p=>p.n>0).length,ent=d.parcelas.find(p=>p.n===0),pago=somaPago(d),rest=somaAberto(d),pct=d.total>0?Math.min(100,Math.round(pago/d.total*100)):0,np=d.parcelas.filter(p=>p.pago).length;
+    const prox=d.parcelas.filter(p=>!p.pago).sort((a,b)=>a.venc.localeCompare(b.venc))[0];
+    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(d.nome)} <span class="badge ${rec?'b-green':'b-red'}">${rec?'A receber':'A pagar'}</span></div><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(d.contraparte||'—')} · <span class="obra-tag">${esc(d.obra||GERAL)}</span></div></div><div class="lanc-val">${fmtBRL(d.total)}</div></div>
+    <div class="kv"><div>Entrada<b>${ent?fmtBRL(ent.valor):'—'}</b></div><div>Parcelas<b>${n?`${n}× ${fmtBRL(d.parcelas.find(p=>p.n>0)?.valor||0)}`:'—'}</b></div><div>Quitadas<b>${np}/${d.parcelas.length}</b></div><div>${rec?'Recebido':'Pago'}<b class="green">${fmtBRL(pago)}</b></div><div>Falta<b class="${rest>0?(rec?'gold':'red'):'green'}">${fmtBRL(rest)}</b></div><div>Próxima<b>${prox?`${rotParc(d,prox)} · ${fmtData(prox.venc)}`:'—'}</b></div></div>
+    <div class="prog"><div style="width:${pct}%"></div></div>
+    ${d.obs?`<div style="font-size:10px;color:var(--muted);margin-top:8px">📝 ${esc(d.obs)}</div>`:''}
+    <details class="parc" ${S.ctOpen[d.id]?'open':''} ontoggle="S.ctOpen[${d.id}]=this.open"><summary>Relação de parcelas (${d.parcelas.length})</summary>${parcRowsHtml('contrato',d)}</details>
+    <div class="lanc-actions"><button class="btn-sm navy" onclick="abrirContrato(${d.id})">✏️ Editar</button><button class="btn-sm purple" onclick="relatorioParcelado('contrato',${d.id})">🖨 Relatório</button><button class="btn-sm red" onclick="delContrato(${d.id})">🗑</button></div></div>`;
+  });
+  return h;
 }
-function delAcordo(id){confirmar('Excluir este acordo e os pagamentos dele no caixa?',()=>{S.acordos=S.acordos.filter(x=>x.id!==id);cxRemover(`acordo:${id}:`);salvar();render();summary();toast('🗑 Acordo excluído.');});}
+function ctAuto(){
+  const t=num(g('ctTotal').value),e=num(g('ctEntrada').value),n=Math.max(0,parseInt(g('ctN').value)||0);
+  if(n>0&&t>e)g('ctParc').value=r2((t-e)/n);else if(n===0)g('ctParc').value='';
+  ctPrev();
+}
+function ctPrev(){
+  const t=num(g('ctTotal').value),e=num(g('ctEntrada').value),n=Math.max(0,parseInt(g('ctN').value)||0),p=num(g('ctParc').value);
+  const ult=n>0?r2(t-e-p*(n-1)):0;
+  g('ctPrev').innerHTML=t>0?`<div><span>Entrada</span><b>${fmtBRL(e)}</b></div><div><span>${n} parcela(s) de</span><b>${fmtBRL(p)}</b></div>${n>1&&Math.abs(ult-p)>0.009?`<div><span>Última parcela</span><b>${fmtBRL(ult)}</b></div>`:''}<div class="tot"><span>Total do contrato</span><b>${fmtBRL(t)}</b></div>`:'';
+}
+function abrirContrato(id){
+  const d=id?S.contratos.find(x=>x.id===id):null;S.ctEdit=d?d.id:null;
+  g('ctTitle').textContent=d?'Editar contrato':'Novo contrato';
+  g('ctNome').value=d?d.nome:'';g('ctContraparte').value=d?(d.contraparte||''):'';g('ctDirecao').value=d?d.direcao:'Receber';
+  g('ctObra').innerHTML=obraOpts(d?d.obra:(S.obra!=='Todas'?S.obra:GERAL));g('ctObs').value=d?(d.obs||''):'';
+  const ent=d?d.parcelas.find(p=>p.n===0):null,num1=d?d.parcelas.filter(p=>p.n>0):[];
+  g('ctTotal').value=d?d.total:'';g('ctEntrada').value=d?(ent?ent.valor:0):'';g('ctDataEnt').value=ent?ent.venc:hoje();
+  g('ctN').value=d?num1.length:10;g('ctParc').value=d?(num1[0]?.valor||''):'';g('ctVenc1').value=d?(num1[0]?.venc||''):'';
+  g('ctPagas').value=d?num1.filter(p=>p.pago).length:0;g('ctEntPaga').checked=d?!!(ent&&ent.pago):false;
+  const trava=!!(d&&d.parcelas.some(p=>p.pago));
+  ['ctTotal','ctEntrada','ctDataEnt','ctN','ctParc','ctVenc1','ctPagas','ctEntPaga'].forEach(i=>{g(i).disabled=trava;});
+  g('ctHint').textContent=trava?'Já existem parcelas quitadas: valores e datas ficam travados aqui. Ajuste cada parcela no ✏️ dela (data, valor, comprovante).':'Contrato já iniciado? Marque a entrada como paga e informe quantas parcelas já foram quitadas: elas ficam registradas sem mexer no caixa.';
+  g('ctObraNova').innerHTML=obraNovaRow('ctNO','ctObra');ctPrev();abrirM('modalCt');
+}
+function salvarContrato(){
+  const nome=g('ctNome').value.trim();if(!nome){toast('⚠️ Informe o nome do contrato!');return;}
+  const d=S.ctEdit?S.contratos.find(x=>x.id===S.ctEdit):null,regen=!d||!d.parcelas.some(p=>p.pago);
+  let parcelas=d?d.parcelas:[],total=d?d.total:0;
+  if(regen){
+    total=r2(num(g('ctTotal').value));const ent=r2(num(g('ctEntrada').value)),n=Math.max(0,parseInt(g('ctN').value)||0),v1=g('ctVenc1').value,dEnt=g('ctDataEnt').value;
+    const parc=n>0?r2(num(g('ctParc').value)||(total-ent)/n):0,ja=Math.min(n,Math.max(0,parseInt(g('ctPagas').value)||0)),entPaga=g('ctEntPaga').checked;
+    if(total<=0){toast('⚠️ Informe o valor total!');return;}
+    if(ent<0||ent>total){toast('⚠️ Entrada maior que o total!');return;}
+    if(n===0&&Math.abs(total-ent)>0.009){toast('⚠️ Sem parcelas, a entrada deve ser igual ao total.');return;}
+    if(n>0&&!v1){toast('⚠️ Informe a data da 1ª parcela!');return;}
+    if(ent>0&&!dEnt){toast('⚠️ Informe a data da entrada!');return;}
+    const ult=n>0?r2(total-ent-parc*(n-1)):0;
+    if(n>1&&ult<=0){toast('⚠️ Parcela × quantidade passa do total!');return;}
+    (d?d.parcelas:[]).forEach(p=>cxSync(`contrato:${d.id}:${p.n}`,null));
+    const mk=(n_,venc,valor,antes)=>({n:n_,venc,valor,pago:antes,dataPag:antes?venc:'',valorPago:antes?valor:null,anterior:antes,caixa:!antes,obs:antes?'Quitada antes do sistema':'',anexo:null});
+    parcelas=[];
+    if(ent>0)parcelas.push(mk(0,dEnt,ent,entPaga));
+    for(let i=0;i<n;i++)parcelas.push(mk(i+1,addMes(v1,i),i===n-1?(n===1?r2(total-ent):ult):parc,i<ja));
+  }
+  const dados={nome,contraparte:g('ctContraparte').value.trim(),direcao:g('ctDirecao').value,obra:g('ctObra').value,obs:g('ctObs').value.trim(),total,parcelas};
+  let alvo=d;if(d)Object.assign(d,dados);else{alvo={id:uid(),...dados};S.contratos.push(alvo);}
+  alvo.parcelas.forEach(p=>syncParcCaixa('contrato',alvo,p));
+  salvar();fechar('modalCt');render();summary();toast('✅ Contrato salvo!');
+}
+function delContrato(id){confirmar('Excluir este contrato, os lançamentos dele no caixa e os comprovantes?',async()=>{const d=S.contratos.find(x=>x.id===id);if(d)for(const p of d.parcelas)await anexoRemover(p.anexo);S.contratos=S.contratos.filter(x=>x.id!==id);cxRemover(`contrato:${id}:`);salvar();render();summary();toast('🗑 Contrato excluído.');});}
+function listaParceladosPDF(kind){
+  const l=(kind==='acordo'?S.acordos:S.contratos).filter(a=>obraOk(a.obra));if(!l.length){toast('Nada cadastrado!');return;}
+  let T=0,P=0;
+  const body=l.map(d=>{const rec=ehReceber(kind,d),pg=somaPago(d);T+=d.total;P+=pg;return`<h3>${esc(kind==='acordo'?d.titulo:d.nome)} — ${esc(d.nome&&kind==='acordo'?d.nome:(d.contraparte||''))} ${kind==='acordo'?`(${esc(d.parte)} · ${esc(d.tipo)})`:`(${rec?'a receber':'a pagar'})`} · ${esc(d.obra||GERAL)} · Total ${fmtBRL(d.total)} · ${rec?'Recebido':'Pago'} ${fmtBRL(pg)} · Falta ${fmtBRL(somaAberto(d))}</h3><table><thead><tr><th>Parcela</th><th>Vencimento</th><th class="r">Valor</th><th>Situação</th></tr></thead><tbody>${d.parcelas.map(p=>`<tr><td>${rotParc(d,p)}</td><td>${fmtData(p.venc)}</td><td class="r">${fmtBRL(p.valor)}</td><td>${p.pago?(rec?'Recebida':'Paga')+' em '+fmtData(p.dataPag):(p.venc<hoje()?'ATRASADA':'A vencer')}</td></tr>`).join('')}</tbody></table>`;}).join('');
+  abrirPDF(kind==='acordo'?'Acordos':'Contratos','Posição em '+fmtData(hoje()),sumBox([['Total',fmtBRL(T)],['Quitado',fmtBRL(P)],['Em aberto',fmtBRL(T-P)]])+body);
+}
+function csvParcelados(kind){
+  const rows=[[kind==='acordo'?'Acordo':'Contrato',kind==='acordo'?'Pessoa/Empresa':'Contraparte','Tipo/Direção','Obra','Total','Parcela','Vencimento','Valor','Quitada','Data pgto.','Valor pago','Comprovante','Obs.']];
+  (kind==='acordo'?S.acordos:S.contratos).filter(a=>obraOk(a.obra)).forEach(d=>d.parcelas.forEach(p=>rows.push([kind==='acordo'?d.titulo:d.nome,kind==='acordo'?d.nome:d.contraparte,kind==='acordo'?`${d.parte} / ${d.tipo}`:d.direcao,d.obra,n2(d.total),rotParc(d,p),fmtData(p.venc),n2(p.valor),p.pago?'Sim':'Não',fmtData(p.dataPag),p.pago?n2(valParc(p)):'',p.anexo?p.anexo.nome:'',p.obs||''])));
+  baixarCSV(`ZENO_${kind==='acordo'?'Acordos':'Contratos'}_${hoje()}.csv`,rows);
+}
+
+// ── Boletos de fornecedores (contas a pagar) ──────────────────
+S.bolFiltro='todos';S.bolBusca='';S.bolEdit=null;
+const addDias=(s,k)=>{const d=parseISO(s);d.setDate(d.getDate()+k);return iso(d);};
+const bolAvisar=b=>b.status==='Pendente'&&addDias(b.venc,-(+b.aviso||0))<=hoje();
+const bolRot=b=>{
+  if(b.status==='Pago')return['b-green','✓ Pago '+fmtData(b.dataPag)];
+  const d=Math.round((parseISO(b.venc)-parseISO(hoje()))/864e5);
+  if(d<0)return['b-red',`Vencido há ${-d} dia(s)`];
+  if(d===0)return['b-red','Vence HOJE'];
+  return[d<=(+b.aviso||0)?'b-amber':'b-gray',`Vence em ${d} dia(s)`];
+};
+function obraNovaRow(prefix,selId){
+  return`<div class="obra-nova"><a href="#" onclick="document.getElementById('${prefix}Row').style.display='flex';return false">+ Cadastrar obra nova</a><div id="${prefix}Row" style="display:none;gap:6px;margin-top:6px"><input id="${prefix}Nome" type="text" placeholder="Nome da obra" style="flex:1"/><button type="button" class="btn-sm gold" onclick="obraNovaAdd('${prefix}','${selId}')">Adicionar</button></div></div>`;
+}
+function obraNovaAdd(prefix,selId){
+  const v=g(prefix+'Nome').value.trim();
+  if(!v){toast('⚠️ Digite o nome da obra!');return;}
+  if(S.obras.includes(v)||v===GERAL){toast('⚠️ Essa obra já existe!');return;}
+  S.obras.push(v);salvar();atualizarSelObra();
+  g(selId).innerHTML=obraOpts(v);g(prefix+'Nome').value='';g(prefix+'Row').style.display='none';toast('✅ Obra "'+v+'" adicionada!');
+}
+function bolLista(){
+  const c=cicloInfo(S.ano,S.mes),h0=hoje(),q=S.bolBusca.trim().toLowerCase();
+  return S.boletos.filter(x=>obraOk(x.obra)&&payVis(x,c)).filter(x=>{
+    if(q&&!`${x.fornecedor} ${x.descricao} ${x.nf||''} ${x.obra}`.toLowerCase().includes(q))return false;
+    const f=S.bolFiltro;
+    if(f==='pend')return x.status==='Pendente';
+    if(f==='pago')return x.status==='Pago';
+    if(f==='venc')return x.status==='Pendente'&&x.venc<h0;
+    return true;
+  }).sort((a,b)=>(a.status===b.status?0:a.status==='Pendente'?-1:1)||a.venc.localeCompare(b.venc));
+}
+function renderBoletos(){
+  const h0=hoje(),todos=S.boletos.filter(x=>obraOk(x.obra)),avisos=todos.filter(bolAvisar).sort((a,b)=>a.venc.localeCompare(b.venc));
+  const l=bolLista();
+  const pend=l.filter(x=>x.status==='Pendente').reduce((s,x)=>s+x.valor,0),venc=l.filter(x=>x.status==='Pendente'&&x.venc<h0).reduce((s,x)=>s+x.valor,0),pago=l.filter(x=>x.status==='Pago').reduce((s,x)=>s+(x.valorPago??x.valor),0);
+  const perm=typeof Notification!=='undefined'?Notification.permission:'unsupported';
+  let h=`<div class="topbar-tab"><h2 class="sec-title">📄 Boletos</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${btnVer()}<button class="btn-sm gold" onclick="abrirBoleto()">+ Boleto</button></div></div>`;
+  if(avisos.length){
+    const t=avisos.reduce((s,x)=>s+x.valor,0),nv=avisos.filter(x=>x.venc<h0).length;
+    h+=`<div class="alerta-bol"><strong>🔔 ${avisos.length} boleto(s) pedindo atenção${nv?` · ${nv} vencido(s)`:''} · ${fmtBRL(t)}</strong>${avisos.slice(0,5).map(x=>`<div>${esc(x.fornecedor)} — ${fmtBRL(x.valor)} — ${bolRot(x)[1]} (${fmtData(x.venc)})</div>`).join('')}${avisos.length>5?`<div>… e mais ${avisos.length-5}</div>`:''}</div>`;
+  }
+  h+=`<div class="mini-cards sf"><div class="mini-card"><div class="mc-label">A pagar</div><div class="mc-val amber">${fmtBRL(pend)}</div></div><div class="mini-card"><div class="mc-label">Vencido</div><div class="mc-val red">${fmtBRL(venc)}</div></div><div class="mini-card"><div class="mc-label">Pago</div><div class="mc-val green">${fmtBRL(pago)}</div></div></div>`;
+  h+=`<div class="bol-filtros">${[['todos','Todos'],['pend','A pagar'],['venc','Vencidos'],['pago','Pagos']].map(([k,n])=>`<button class="chip ${S.bolFiltro===k?'on':''}" onclick="S.bolFiltro='${k}';render()">${n}</button>`).join('')}</div>
+  <input id="bolBusca" class="bol-busca" type="search" placeholder="🔎 Buscar fornecedor, descrição, NF, obra..." value="${esc(S.bolBusca)}" oninput="bolBuscar(this.value)"/>`;
+  if(perm==='default')h+=`<div class="hint" style="margin:8px 0"><a href="#" onclick="bolPedirNotif();return false">🔔 Ativar avisos do navegador</a> — o aviso aparece quando o app estiver aberto.</div>`;
+  if(!l.length)h+=`<div class="empty">Nenhum boleto ${S.verTodos?'ainda':'neste ciclo'}.<br>Toque em <strong>+ Boleto</strong>.</div>`;
+  l.forEach(x=>{
+    const [cl,txt]=bolRot(x);
+    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(x.fornecedor)} <span class="badge ${cl}">${txt}</span></div><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(x.descricao||'—')} · <span class="obra-tag">${esc(x.obra||GERAL)}</span></div></div><div class="lanc-val">${fmtBRL(x.status==='Pago'?(x.valorPago??x.valor):x.valor)}</div></div>
+    <div class="kv"><div>Vencimento<b>${fmtData(x.venc)}</b></div><div>Avisar<b>${(+x.aviso||0)===0?'no dia':x.aviso+' dia(s) antes'}</b></div><div>Nota fiscal<b>${esc(x.nf||'—')}</b></div></div>
+    ${x.codigo?`<div style="font-size:9px;color:var(--muted);margin-top:6px;word-break:break-all">Cód.: ${esc(x.codigo)} <a href="#" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(x.codigo)}');toast('📋 Copiado!');return false">copiar</a></div>`:''}
+    <div style="margin-top:8px;font-size:11px;display:flex;gap:12px">${x.anexoBoleto?`<a href="#" onclick="bolVer(${x.id},'anexoBoleto');return false">📄 Ver boleto</a>`:'<span style="color:var(--muted)">sem boleto anexado</span>'}${x.anexoNF?`<a href="#" onclick="bolVer(${x.id},'anexoNF');return false">🧾 Ver NF</a>`:''}</div>
+    ${x.obs?`<div style="font-size:10px;color:var(--muted);margin-top:6px">📝 ${esc(x.obs)}</div>`:''}
+    <div class="lanc-actions"><button class="btn-sm ${x.status==='Pago'?'gray':'green'}" onclick="togBoleto(${x.id})">${x.status==='Pago'?'↩ Desfazer':'✓ Pagar'}</button><button class="btn-sm navy" onclick="abrirBoleto(${x.id})">✏️ Editar</button><button class="btn-sm red" onclick="delBoleto(${x.id})">🗑</button></div></div>`;
+  });
+  return h;
+}
+function bolBuscar(v){S.bolBusca=v;const m=g('appMain'),pos=v.length;m.innerHTML=renderBoletos();const i=g('bolBusca');if(i){i.focus();i.setSelectionRange(pos,pos);}}
+function bolVer(id,campo){const b=S.boletos.find(x=>x.id===id);if(b&&b[campo])verAnexo(b[campo]);}
+function bolCaixa(b){
+  cxSync(`boleto:${b.id}`,b.status==='Pago'?{tipo:'Saída',categoria:'Fornecedor',obra:b.obra,desc:`Boleto — ${b.fornecedor}${b.descricao?' — '+b.descricao:''}`,valor:b.valorPago??b.valor,data:b.dataPag||hoje()}:null);
+}
+function togBoleto(id){
+  const b=S.boletos.find(x=>x.id===id);if(!b)return;
+  if(b.status==='Pago'){b.status='Pendente';b.dataPag='';b.valorPago=null;}
+  else{b.status='Pago';b.dataPag=hoje();b.valorPago=b.valor;}
+  bolCaixa(b);salvar();render();summary();toast(b.status==='Pago'?'✅ Pago — saída no caixa':'↩ Desfeito');
+}
+function abrirBoleto(id){
+  const b=id?S.boletos.find(x=>x.id===id):null;S.bolEdit={id:b?b.id:null,fBol:null,fNf:null,remBol:false,remNf:false};
+  g('bolTitle').textContent=b?'Editar boleto':'Novo boleto';
+  g('bolFornLista').innerHTML=S.forn.map(f=>`<option value="${esc(f.nome)}">`).join('');
+  g('bolForn').value=b?b.fornecedor:'';g('bolDesc').value=b?b.descricao:'';
+  g('bolObra').innerHTML=obraOpts(b?b.obra:(S.obra!=='Todas'?S.obra:GERAL));
+  g('bolVenc').value=b?b.venc:hoje();g('bolValor').value=b?b.valor:'';g('bolAviso').value=b?(b.aviso??3):3;
+  g('bolNF').value=b?(b.nf||''):'';g('bolCodigo').value=b?(b.codigo||''):'';g('bolObs').value=b?(b.obs||''):'';
+  g('bolQtd').value=1;g('bolQtdRow').style.display=b?'none':'block';
+  g('bolStatus').value=b?b.status:'Pendente';g('bolDataPag').value=b&&b.dataPag?b.dataPag:hoje();g('bolValorPago').value=b&&b.valorPago!=null?b.valorPago:'';
+  g('bolPagoRow').style.display=b?'flex':'none';
+  g('bolFBol').value='';g('bolFNf').value='';g('bolObraNova').innerHTML=obraNovaRow('bolNO','bolObra');bolAnexosHtml();abrirM('modalBol');
+}
+function bolAnexosHtml(){
+  const e=S.bolEdit,b=e.id?S.boletos.find(x=>x.id===e.id):null;
+  const lin=(campo,rot,fk,rk)=>{const nov=e[fk],cur=!e[rk]&&b&&b[campo];return nov?`<div style="font-size:11px">📎 ${rot}: <strong>${esc(nov.name)}</strong> (será enviado ao salvar)</div>`:(cur?`<div style="font-size:11px">📎 ${rot}: ${esc(b[campo].nome)} <a href="#" onclick="verAnexo(S.boletos.find(x=>x.id===${b.id}).${campo});return false">Ver</a> · <a href="#" style="color:var(--red)" onclick="S.bolEdit.${rk}=true;bolAnexosHtml();return false">Remover</a></div>`:'');};
+  g('bolAnexos').innerHTML=lin('anexoBoleto','Boleto','fBol','remBol')+lin('anexoNF','Nota fiscal','fNf','remNf');
+}
+function bolFile(inp,k){S.bolEdit[k]=inp.files[0]||null;bolAnexosHtml();}
+async function salvarBoleto(){
+  const e=S.bolEdit,b=e.id?S.boletos.find(x=>x.id===e.id):null;
+  const fornecedor=g('bolForn').value.trim(),valor=r2(num(g('bolValor').value)),venc=g('bolVenc').value;
+  if(!fornecedor||!venc||valor<=0){toast('⚠️ Informe fornecedor, vencimento e valor!');return;}
+  const base={fornecedor,descricao:g('bolDesc').value.trim(),obra:g('bolObra').value,venc,valor,aviso:+g('bolAviso').value,nf:g('bolNF').value.trim(),codigo:g('bolCodigo').value.trim(),obs:g('bolObs').value.trim()};
+  let ab=b?b.anexoBoleto||null:null,an=b?b.anexoNF||null:null;
+  if(e.remBol&&ab){await anexoRemover(ab);ab=null;}
+  if(e.remNf&&an){await anexoRemover(an);an=null;}
+  if(e.fBol){const m=await anexoSalvar(e.fBol);if(!m)return;if(ab)await anexoRemover(ab);ab=m;}
+  if(e.fNf){const m=await anexoSalvar(e.fNf);if(!m)return;if(an)await anexoRemover(an);an=m;}
+  if(b){
+    const pago=g('bolStatus').value==='Pago';
+    Object.assign(b,base,{anexoBoleto:ab,anexoNF:an,status:pago?'Pago':'Pendente',dataPag:pago?(g('bolDataPag').value||hoje()):'',valorPago:pago?(r2(num(g('bolValorPago').value))||valor):null});
+    bolCaixa(b);
+  }else{
+    const n=Math.min(36,Math.max(1,parseInt(g('bolQtd').value)||1));
+    for(let i=0;i<n;i++)S.boletos.push({id:uid(),...base,venc:addMes(venc,i),descricao:n>1?`${base.descricao} (${i+1}/${n})`.trim():base.descricao,anexoBoleto:i===0?ab:null,anexoNF:i===0?an:null,status:'Pendente',dataPag:'',valorPago:null});
+  }
+  salvar();fechar('modalBol');S.bolEdit=null;render();summary();boletoNotificar();toast('✅ Boleto salvo!');
+}
+function delBoleto(id){confirmar('Excluir este boleto, os anexos e o lançamento no caixa?',async()=>{const b=S.boletos.find(x=>x.id===id);if(b){await anexoRemover(b.anexoBoleto);await anexoRemover(b.anexoNF);}S.boletos=S.boletos.filter(x=>x.id!==id);cxRemover(`boleto:${id}`);salvar();render();summary();toast('🗑 Boleto excluído.');});}
+// Avisos (só funcionam com o app aberto)
+function bolPedirNotif(){if(typeof Notification==='undefined'){toast('Este navegador não suporta avisos.');return;}Notification.requestPermission().then(()=>{render();boletoNotificar();});}
+function bolAtualizarBadge(){
+  const btn=[...document.querySelectorAll('.tab-btn')].find(b=>/Boletos/.test(b.textContent));if(!btn)return;
+  const n=S.papel==='ponto'?0:S.boletos.filter(bolAvisar).length;
+  let sp=btn.querySelector('.tab-badge');if(!sp){sp=document.createElement('span');sp.className='tab-badge';btn.appendChild(sp);}
+  sp.textContent=n||'';sp.style.display=n?'inline-block':'none';
+}
+function boletoNotificar(){
+  try{
+    bolAtualizarBadge();
+    if(S.papel==='ponto'||typeof Notification==='undefined'||Notification.permission!=='granted')return;
+    let ja={};try{ja=JSON.parse(localStorage.getItem('z_bolnot')||'{}');}catch{}
+    const h0=hoje(),novos=S.boletos.filter(bolAvisar).filter(b=>ja[b.id]!==h0);
+    if(!novos.length)return;
+    const t=novos.reduce((s,x)=>s+x.valor,0);
+    new Notification('ZENO — Boletos a pagar',{body:`${novos.length} boleto(s) pedindo atenção (${fmtBRL(t)}): ${novos.slice(0,3).map(x=>x.fornecedor).join(', ')}`});
+    novos.forEach(b=>{ja[b.id]=h0;});try{localStorage.setItem('z_bolnot',JSON.stringify(ja));}catch{}
+  }catch(e){console.error(e);}
+}
+setInterval(()=>{if(document.getElementById('appScreen')?.classList.contains('active'))boletoNotificar();},8000);
+// Relatório
+function listaBoletosPDF(){
+  const l=bolLista();if(!l.length){toast('Nenhum boleto no filtro atual!');return;}
+  const h0=hoje(),vl=x=>x.status==='Pago'?(x.valorPago??x.valor):x.valor;
+  const T={pend:0,venc:0,pago:0};l.forEach(x=>{if(x.status==='Pago')T.pago+=vl(x);else{T.pend+=x.valor;if(x.venc<h0)T.venc+=x.valor;}});
+  const obras=[...new Set(l.map(x=>x.obra||GERAL))].sort();
+  const body=obras.map(o=>{
+    const it=l.filter(x=>(x.obra||GERAL)===o);
+    const sub=it.reduce((s,x)=>s+vl(x),0);
+    return`<h3>${esc(o)} — ${it.length} boleto(s) · ${fmtBRL(sub)}</h3><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th>NF</th><th class="r">Valor</th><th>Situação</th><th>Anexos</th></tr></thead><tbody>${it.map(x=>`<tr><td>${fmtData(x.venc)}</td><td>${esc(x.fornecedor)}</td><td>${esc(x.descricao||'')}</td><td>${esc(x.nf||'')}</td><td class="r">${fmtBRL(vl(x))}</td><td>${x.status==='Pago'?'Pago em '+fmtData(x.dataPag):(x.venc<h0?'VENCIDO':'A pagar')}</td><td>${x.anexoBoleto?'Boleto ':''}${x.anexoNF?'NF':''}</td></tr>`).join('')}</tbody></table>`;
+  }).join('');
+  const porF={};l.forEach(x=>{porF[x.fornecedor]=(porF[x.fornecedor]||0)+vl(x);});
+  const resumoF=`<h3>Total por fornecedor</h3><table><tbody>${Object.entries(porF).sort((a,b)=>b[1]-a[1]).map(([f,v])=>`<tr><td>${esc(f)}</td><td class="r">${fmtBRL(v)}</td></tr>`).join('')}</tbody></table>`;
+  abrirPDF('Boletos de fornecedores',subPer()+({pend:' · só a pagar',pago:' · só pagos',venc:' · só vencidos'}[S.bolFiltro]||''),sumBox([['A pagar',fmtBRL(T.pend)],['Vencido',fmtBRL(T.venc)],['Pago',fmtBRL(T.pago)],['Boletos',String(l.length)]])+body+resumoF);
+}
+function csvBoletos(){
+  baixarCSV(`ZENO_Boletos_${hoje()}.csv`,[['Fornecedor','Descrição','Obra','Vencimento','Valor','Situação','Data pgto.','Valor pago','NF','Código de barras','Avisar (dias antes)','Boleto anexado','NF anexada','Obs.'],...bolLista().map(x=>[x.fornecedor,x.descricao,x.obra,fmtData(x.venc),n2(x.valor),x.status,fmtData(x.dataPag),x.status==='Pago'?n2(x.valorPago??x.valor):'',x.nf||'',x.codigo||'',x.aviso,x.anexoBoleto?'Sim':'',x.anexoNF?'Sim':'',x.obs||''])]);
+}
 
 // ── Caixa ─────────────────────────────────────────────────────
 function renderCaixa(){
@@ -1279,7 +1770,7 @@ function delCx(id){confirmar('Excluir este lançamento do caixa?',()=>{S.caixa=S
 // ── Config extra: ciclo, impostos padrão, backup ─────────────
 function cfgExtra(){
   const r=S.cfg.ret;
-  return`<div class="config-section"><div class="config-title">📅 Ciclo da folha</div><div class="config-row"><label>Dia de início do ciclo</label><input id="cfgDia" type="number" min="1" max="28" value="${S.cfg.diaInicio}" style="width:70px;border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center"/></div><p style="font-size:10px;color:var(--muted);margin-top:8px;line-height:1.5">Hoje: do dia <strong>${S.cfg.diaInicio}</strong> até o dia <strong>${S.cfg.diaInicio===1?'último do mês':S.cfg.diaInicio-1}</strong> do mês seguinte. Mude só no começo de um ciclo, para não bagunçar o ponto já lançado.</p><div style="margin-top:10px;text-align:right"><button class="btn-sm gold" onclick="salvarCiclo()">💾 Salvar ciclo</button></div></div>
+  return nuvemCfg()+`<div class="config-section"><div class="config-title">📅 Ciclo da folha</div><div class="config-row"><label>Dia de início do ciclo</label><input id="cfgDia" type="number" min="1" max="28" value="${S.cfg.diaInicio}" style="width:70px;border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center"/></div><p style="font-size:10px;color:var(--muted);margin-top:8px;line-height:1.5">Hoje: do dia <strong>${S.cfg.diaInicio}</strong> até o dia <strong>${S.cfg.diaInicio===1?'último do mês':S.cfg.diaInicio-1}</strong> do mês seguinte. Mude só no começo de um ciclo, para não bagunçar o ponto já lançado.</p><div style="margin-top:10px;text-align:right"><button class="btn-sm gold" onclick="salvarCiclo()">💾 Salvar ciclo</button></div></div>
   <div class="config-section"><div class="config-title">🧾 Impostos padrão das NFs (%)</div><p style="font-size:10px;color:var(--muted);margin-bottom:10px;line-height:1.5">Valores sugeridos ao criar uma NF nova (dá para mudar em cada nota). Confirme as alíquotas com a contabilidade.</p><div class="form-row3">${RET_KEYS.map(([k,n])=>`<div class="form-field"><label>${n} retido</label><input id="cfgRet_${k}" type="number" step="0.01" min="0" value="${r[k]}"/></div>`).join('')}</div><div class="form-field"><label>% total de imposto da NF</label><input id="cfgAliq" type="number" step="0.01" min="0" value="${S.cfg.aliq}"/></div><div style="text-align:right"><button class="btn-sm gold" onclick="salvarImpostosCfg()">💾 Salvar</button></div></div>
   <div class="config-section"><div class="config-title">💾 Backup dos dados</div><p style="font-size:10px;color:var(--muted);margin-bottom:10px;line-height:1.5">Seus dados ficam só neste aparelho/navegador. Baixe um backup de vez em quando — e use o arquivo para levar tudo para outro celular ou computador.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sm green" onclick="exportarBackup()">⬇ Baixar backup</button><button class="btn-sm navy" onclick="g('fileBackup').click()">⬆ Restaurar backup</button><input id="fileBackup" type="file" accept=".json,application/json" style="display:none" onchange="importarBackup(this)"/></div></div>`;
 }
@@ -1287,7 +1778,7 @@ function salvarCiclo(){const d=parseInt(g('cfgDia').value);if(!(d>=1&&d<=28)){to
 function salvarImpostosCfg(){RET_KEYS.forEach(([k])=>{S.cfg.ret[k]=num(g('cfgRet_'+k).value);});S.cfg.aliq=num(g('cfgAliq').value);salvar();toast('✅ Impostos padrão salvos!');}
 function baixarArquivo(nome,conteudo,tipo){const b=new Blob([conteudo],{type:tipo}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function exportarBackup(){
-  const d={versao:2,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,forn:S.forn,fpag:S.fpag,custos:S.custos,caixa:S.caixa,cfg:S.cfg};
+  const d={versao:2,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,contratos:S.contratos,boletos:S.boletos,forn:S.forn,fpag:S.fpag,custos:S.custos,caixa:S.caixa,cfg:S.cfg};
   baixarArquivo(`ZENO_backup_${hoje()}.json`,JSON.stringify(d),'application/json');toast('💾 Backup baixado!');
 }
 function importarBackup(inp){
@@ -1295,7 +1786,7 @@ function importarBackup(inp){
   r.onload=()=>{let d;try{d=JSON.parse(r.result);if(!d||!Array.isArray(d.funcs)||!Array.isArray(d.obras))throw 0;}catch{toast('❌ Arquivo de backup inválido');inp.value='';return;}
     confirmar('Restaurar o backup <strong>substitui todos os dados</strong> atuais. Continuar?',()=>{
       S.obras=d.obras;S.funcs=d.funcs;S.registros=d.registros||{};S.pagamentos=d.pagamentos||{};S.ocorrencias=d.ocorrencias||{};
-      S.nfs=d.nfs||[];S.acordos=d.acordos||[];S.forn=d.forn||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];
+      S.nfs=d.nfs||[];S.acordos=d.acordos||[];S.contratos=d.contratos||[];S.boletos=d.boletos||[];S.forn=d.forn||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];
       if(d.cfg)S.cfg={...CFG_DEF,...d.cfg,ret:{...CFG_DEF.ret,...(d.cfg.ret||{})}};
       salvar();montarSelMes();atualizarSelObra();render();summary();toast('✅ Backup restaurado!');});
     inp.value='';};
@@ -1304,9 +1795,9 @@ function importarBackup(inp){
 
 // ── Exportações (PDF / CSV) dos módulos novos ────────────────
 const n2=v=>(+v||0).toFixed(2).replace('.',',');
-function abrirPDF(titulo,sub,corpo){
-  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>ZENO ${esc(titulo)}</title><style>body{font-family:Arial,sans-serif;font-size:9px;margin:16px;color:#0f172a}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #D4A249;padding-bottom:10px;margin-bottom:14px}.lg{font-size:20px;font-weight:900;color:#060642;letter-spacing:3px}.lg small{display:block;font-size:7px;color:#888;letter-spacing:0}h3{background:#1C245C;color:#D4A249;padding:5px 8px;font-size:9px;margin:14px 0 0}table{width:100%;border-collapse:collapse;margin-bottom:6px}th{background:#f0f2f8;color:#1C245C;padding:4px 5px;text-align:left;font-size:7.5px}td{padding:4px 5px;border-bottom:1px solid #e2e8f0;font-size:8px}tr:nth-child(even) td{background:#f9fafb}.r{text-align:right}.b{font-weight:700}.sb{display:flex;gap:8px;background:#f0f2f8;padding:8px;border-radius:6px;justify-content:space-around;margin-bottom:10px}.si{text-align:center}.sl{font-size:7px;color:#888;font-weight:600;text-transform:uppercase}.sv{font-size:12px;font-weight:900;margin-top:2px}.tot td{background:#060642!important;color:#fff;font-weight:700}@media print{@page{margin:10mm}}</style></head><body><div class="hd"><div class="lg">ZENO<small>Construtora e Engenharia LTDA</small></div><div style="text-align:center"><div style="font-size:13px;font-weight:700;color:#060642">${esc(titulo)}</div><div style="font-size:8px;color:#888">${esc(sub)}</div></div><div style="text-align:right;font-size:7.5px;color:#888">Emitido: ${new Date().toLocaleDateString('pt-BR')}<br>${S.obra==='Todas'?'Todas as obras':esc(S.obra)}</div></div>${corpo}<script>window.onload=()=>window.print()<\/script></body></html>`;
-  const w=window.open('','_blank');if(!w){toast('⚠️ Libere os pop-ups do navegador');return;}w.document.write(html);w.document.close();toast('📄 PDF gerado!');
+function abrirPDF(titulo,sub,corpo,w0){
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>ZENO ${esc(titulo)}</title><style>body{font-family:Arial,sans-serif;font-size:9px;margin:16px;color:#0f172a}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #D4A249;padding-bottom:10px;margin-bottom:14px}.lg{font-size:20px;font-weight:900;color:#060642;letter-spacing:3px}.lg small{display:block;font-size:7px;color:#888;letter-spacing:0}h3{background:#1C245C;color:#D4A249;padding:5px 8px;font-size:9px;margin:14px 0 0}table{width:100%;border-collapse:collapse;margin-bottom:6px}th{background:#f0f2f8;color:#1C245C;padding:4px 5px;text-align:left;font-size:7.5px}td{padding:4px 5px;border-bottom:1px solid #e2e8f0;font-size:8px}tr:nth-child(even) td{background:#f9fafb}.r{text-align:right}.b{font-weight:700}.sb{display:flex;gap:8px;background:#f0f2f8;padding:8px;border-radius:6px;justify-content:space-around;margin-bottom:10px}.si{text-align:center}.sl{font-size:7px;color:#888;font-weight:600;text-transform:uppercase}.sv{font-size:12px;font-weight:900;margin-top:2px}.tot td{background:#060642!important;color:#fff;font-weight:700}small{color:#666}.cmp{page-break-inside:avoid;margin:8px 0}.cmp img{max-width:100%;max-height:420px;border:1px solid #ddd}.cap{font-size:8px;color:#444;font-weight:700;margin:6px 0 2px}@media print{@page{margin:10mm}}</style></head><body><div class="hd"><div class="lg">ZENO<small>Construtora e Engenharia LTDA</small></div><div style="text-align:center"><div style="font-size:13px;font-weight:700;color:#060642">${esc(titulo)}</div><div style="font-size:8px;color:#888">${esc(sub)}</div></div><div style="text-align:right;font-size:7.5px;color:#888">Emitido: ${new Date().toLocaleDateString('pt-BR')}<br>${S.obra==='Todas'?'Todas as obras':esc(S.obra)}</div></div>${corpo}<script>window.onload=()=>window.print()<\/script></body></html>`;
+  const w=w0||window.open('','_blank');if(!w){toast('⚠️ Libere os pop-ups do navegador');return;}w.document.write(html);w.document.close();toast('📄 PDF gerado!');
 }
 const subPer=()=>S.verTodos?'Todo o período':'Ciclo '+cicloTxt();
 const sumBox=l=>`<div class="sb">${l.map(([a,b])=>`<div class="si"><div class="sl">${a}</div><div class="sv">${b}</div></div>`).join('')}</div>`;
@@ -1326,12 +1817,6 @@ function exportarLancPDF(m){
   abrirPDF(m==='forn'?'Pagamentos a Fornecedores':'Custos Diversos',subPer(),sumBox([['A pagar',fmtBRL(pend)],['Pago',fmtBRL(pg)],['Total',fmtBRL(pend+pg)]])+`<table><thead><tr><th>${m==='forn'?'Fornecedor':'Tipo'}</th><th>Obra</th><th>Descrição</th><th>Vencimento</th><th class="r">Valor</th><th>Status</th><th>Pago em</th></tr></thead><tbody>${l.map(x=>`<tr><td class="b">${esc(x.nome)}</td><td>${esc(x.obra)}</td><td>${esc(x.desc)}</td><td>${fmtData(x.venc)}</td><td class="r">${fmtBRL(x.valor)}</td><td>${x.status}</td><td>${fmtData(x.dataPag)}</td></tr>`).join('')}</tbody></table>`);
 }
 function csvLanc(m){baixarCSV(`ZENO_${m==='forn'?'Fornecedores':'Custos'}_${hoje()}.csv`,[[m==='forn'?'Fornecedor':'Tipo','Obra','Descrição','Vencimento','Valor','Status','Pago em'],...lancLista(m).map(x=>[x.nome,x.obra,x.desc,fmtData(x.venc),n2(x.valor),x.status,fmtData(x.dataPag)])]);}
-function exportarAcordosPDF(){
-  const l=S.acordos.filter(a=>obraOk(a.obra));if(!l.length){toast('Nenhum acordo!');return;}
-  let T=0,P=0;const body=l.map(a=>{const pg=a.parcelas.filter(p=>p.pago).reduce((s,p)=>s+p.valor,0);T+=a.total;P+=pg;return`<h3>${esc(a.titulo)} — ${esc(a.nome)} (${esc(a.parte)} · ${esc(a.tipo)}) · Total ${fmtBRL(a.total)} · Pago ${fmtBRL(pg)} · Resta ${fmtBRL(a.total-pg)}</h3><table><thead><tr><th>Parcela</th><th>Vencimento</th><th class="r">Valor</th><th>Situação</th></tr></thead><tbody>${a.parcelas.map(p=>`<tr><td>${p.n}/${a.parcelas.length}</td><td>${fmtData(p.venc)}</td><td class="r">${fmtBRL(p.valor)}</td><td>${p.pago?'Paga em '+fmtData(p.dataPag):(p.venc<hoje()?'ATRASADA':'A vencer')}</td></tr>`).join('')}</tbody></table>`;}).join('');
-  abrirPDF('Acordos','Posição em '+fmtData(hoje()),sumBox([['Total em acordos',fmtBRL(T)],['Pago',fmtBRL(P)],['Em aberto',fmtBRL(T-P)]])+body);
-}
-function csvAcordos(){const rows=[['Acordo','Pessoa/Empresa','Parte','Tipo','Obra','Total','Parcela','Vencimento','Valor parcela','Paga','Data pagamento']];S.acordos.filter(a=>obraOk(a.obra)).forEach(a=>a.parcelas.forEach(p=>rows.push([a.titulo,a.nome,a.parte,a.tipo,a.obra,n2(a.total),`${p.n}/${a.parcelas.length}`,fmtData(p.venc),n2(p.valor),p.pago?'Sim':'Não',fmtData(p.dataPag)])));baixarCSV(`ZENO_Acordos_${hoje()}.csv`,rows);}
 function exportarCaixaPDF(){
   const st=cxStats();if(!S.caixa.length){toast('Caixa vazio!');return;}
   const per=[...st.per].sort((a,b)=>a.data.localeCompare(b.data));let saldo=st.ant;
@@ -1340,12 +1825,184 @@ function exportarCaixaPDF(){
   abrirPDF('Controle de Caixa',subPer(),sumBox([['Saldo anterior',fmtBRL(st.ant)],['Entrou',fmtBRL(st.ent)],['Saiu',fmtBRL(st.sai)],['Saldo atual',fmtBRL(st.saldo)]])+`<h3>Saldo por obra</h3><table><thead><tr><th>Obra</th><th class="r">Anterior</th><th class="r">Entrou</th><th class="r">Saiu</th><th class="r">Saldo</th></tr></thead><tbody>${obras}</tbody></table><h3>Extrato</h3><table><thead><tr><th>Data</th><th>Categoria</th><th>Obra</th><th>Descrição</th><th class="r">Entrada</th><th class="r">Saída</th><th class="r">Saldo</th></tr></thead><tbody>${rows}</tbody></table>`);
 }
 function csvCaixa(){const st=cxStats();baixarCSV(`ZENO_Caixa_${hoje()}.csv`,[['Data','Tipo','Categoria','Obra','Descrição','Valor'],...[...st.per].sort((a,b)=>a.data.localeCompare(b.data)).map(x=>[fmtData(x.data),x.tipo,x.categoria,x.obra,x.desc,n2(x.valor)])]);}
-function exportarPDF(){const m={nf:exportarNFPDF,acordos:exportarAcordosPDF,forn:()=>exportarLancPDF('forn'),custos:()=>exportarLancPDF('custos'),caixa:exportarCaixaPDF};(m[S.aba]||exportarRelatorioPDF)();}
-function exportarCSV(){const m={nf:csvNF,acordos:csvAcordos,forn:()=>csvLanc('forn'),custos:()=>csvLanc('custos'),caixa:csvCaixa};(m[S.aba]||exportarCSVFolha)();}
+function exportarPDF(){const m={nf:exportarNFPDF,acordos:()=>listaParceladosPDF('acordo'),contratos:()=>listaParceladosPDF('contrato'),boletos:listaBoletosPDF,forn:()=>exportarLancPDF('forn'),custos:()=>exportarLancPDF('custos'),caixa:exportarCaixaPDF};(m[S.aba]||exportarRelatorioPDF)();}
+function exportarCSV(){const m={nf:csvNF,acordos:()=>csvParcelados('acordo'),contratos:()=>csvParcelados('contrato'),boletos:csvBoletos,forn:()=>csvLanc('forn'),custos:()=>csvLanc('custos'),caixa:csvCaixa};(m[S.aba]||exportarCSVFolha)();}
+
+
+// ═══════════════════════════════════════════════════════════════
+// NUVEM (Supabase): login por usuário, dados compartilhados em tempo real
+// Cada registro vira uma linha na tabela "dados" (chave → valor JSON).
+// ═══════════════════════════════════════════════════════════════
+let _snap={},_pushT=null,_retryT=null,_pushing=false,_again=false,_nuvemSt='',_ch=null,_rT=null,_logando=false;
+const LS_DADOS=['z_obras','z_funcs','z_reg','z_pag','z_oc','z_nf','z_acordos','z_contratos','z_boletos','z_forn','z_fpag','z_custos','z_caixa','z_cfg'];
+const podeEscrever=k=>S.papel==='admin'||k.startsWith('reg:');
+
+function mapaChaves(){
+  const m={};
+  const reg=()=>Object.entries(S.registros||{}).forEach(([ck,pf])=>Object.entries(pf).forEach(([fid,d])=>{if(d&&Object.keys(d).length)m[`reg:${ck}:${fid}`]=d;}));
+  if(S.papel==='ponto'){reg();return m;}
+  m['obras']=S.obras;m['cfg']=S.cfg;
+  S.funcs.forEach(f=>{m['func:'+f.id]=f;m['equipe:'+f.id]={id:f.id,nome:f.nome,funcao:f.funcao,obra:f.obra,status:f.status||'Ativo'};});
+  reg();
+  Object.entries(S.pagamentos||{}).forEach(([ck,pf])=>Object.entries(pf).forEach(([fid,d])=>{m[`pag:${ck}:${fid}`]=d;}));
+  Object.entries(S.ocorrencias||{}).forEach(([fid,l])=>{if(l&&l.length)m['oc:'+fid]=l;});
+  [['nf','nfs'],['acordo','acordos'],['contrato','contratos'],['boleto','boletos'],['forn','forn'],['fpag','fpag'],['custo','custos'],['cx','caixa']].forEach(([p,c])=>S[c].forEach(x=>{m[p+':'+x.id]=x;}));
+  return m;
+}
+function setNested(obj,a,b,v){if(v===null||v===undefined){if(obj[a]){delete obj[a][b];if(!Object.keys(obj[a]).length)delete obj[a];}}else{if(!obj[a])obj[a]={};obj[a][b]=v;}}
+function upsertArr(arr,id,v){const i=arr.findIndex(x=>x.id===id);if(v===null||v===undefined){if(i>=0)arr.splice(i,1);}else if(i>=0)arr[i]=v;else arr.push(v);}
+function setByKey(k,v){
+  const [t,a,b]=k.split(':');
+  switch(t){
+    case 'obras':if(v)S.obras=v;break;
+    case 'cfg':if(v)S.cfg={...CFG_DEF,...v,ret:{...CFG_DEF.ret,...(v.ret||{})}};break;
+    case 'func':upsertArr(S.funcs,+a,v);break;
+    case 'equipe':if(S.papel==='ponto')upsertArr(S.funcs,+a,v?{...v,diaria:0,salario:0,admissao:''}:null);break;
+    case 'reg':setNested(S.registros,a,b,v);break;
+    case 'pag':setNested(S.pagamentos,a,b,v);break;
+    case 'oc':if(v)S.ocorrencias[a]=v;else delete S.ocorrencias[a];break;
+    case 'nf':upsertArr(S.nfs,+a,v);break;
+    case 'acordo':upsertArr(S.acordos,+a,v);break;
+    case 'contrato':upsertArr(S.contratos,+a,v);break;
+    case 'boleto':upsertArr(S.boletos,+a,v);break;
+    case 'forn':upsertArr(S.forn,+a,v);break;
+    case 'fpag':upsertArr(S.fpag,+a,v);break;
+    case 'custo':upsertArr(S.custos,+a,v);break;
+    case 'cx':upsertArr(S.caixa,+a,v);break;
+  }
+}
+function aplicarLinhas(rows){
+  S.obras=[];S.funcs=[];S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];_snap={};
+  rows.forEach(r=>{_snap[r.chave]=JSON.stringify(r.valor);setByKey(r.chave,r.valor);});
+  ['funcs','nfs','acordos','contratos','boletos','forn','fpag','custos','caixa'].forEach(c=>S[c].sort((x,y)=>x.id-y.id));
+  if(!S.obras.length)S.obras=[...OBRAS_P];
+}
+async function nuvemPull(){
+  let rows=[],from=0;
+  for(;;){const {data,error}=await sb.from('dados').select('chave,valor').order('chave').range(from,from+999);if(error)throw error;rows=rows.concat(data||[]);if(!data||data.length<1000)break;from+=1000;}
+  return rows;
+}
+function nuvemAgendar(){if(!S.nuvemAtiva)return;_nuvemSt='sync';atualizarCicloBar();clearTimeout(_pushT);_pushT=setTimeout(nuvemPush,600);}
+async function nuvemPush(){
+  if(!S.nuvemAtiva)return;
+  if(_pushing){_again=true;return;}
+  _pushing=true;
+  try{
+    do{
+      _again=false;
+      const atual=mapaChaves(),ups=[],dels=[],sent={},ts=new Date().toISOString();
+      for(const k in atual){const j=JSON.stringify(atual[k]);if(_snap[k]!==j){ups.push({chave:k,valor:atual[k],por:S.email,atualizado:ts});sent[k]=j;}}
+      for(const k in _snap){if(!(k in atual)&&podeEscrever(k))dels.push(k);}
+      for(let i=0;i<ups.length;i+=200){const lote=ups.slice(i,i+200);const {error}=await sb.from('dados').upsert(lote,{onConflict:'chave'});if(error)throw error;lote.forEach(r=>{_snap[r.chave]=sent[r.chave];});}
+      for(let i=0;i<dels.length;i+=100){const lote=dels.slice(i,i+100);const {error}=await sb.from('dados').delete().in('chave',lote);if(error)throw error;lote.forEach(k=>{delete _snap[k];});}
+    }while(_again);
+    _nuvemSt='ok';
+  }catch(e){
+    _nuvemSt='erro';console.error(e);toast('⚠️ Não salvou na nuvem. Vou tentar de novo...');
+    clearTimeout(_retryT);_retryT=setTimeout(nuvemPush,15000);
+  }finally{_pushing=false;atualizarCicloBar();}
+}
+function agendarRender(){
+  clearTimeout(_rT);
+  _rT=setTimeout(function t(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&g('appScreen').contains(a)){_rT=setTimeout(t,1200);return;}render();summary();},400);
+}
+function nuvemAssinar(){
+  if(_ch)return;
+  _ch=sb.channel('dados-zeno').on('postgres_changes',{event:'*',schema:'public',table:'dados'},p=>{
+    const k=(p.new&&p.new.chave)||(p.old&&p.old.chave);if(!k)return;
+    if(p.eventType==='DELETE'){delete _snap[k];setByKey(k,null);}
+    else{const j=JSON.stringify(p.new.valor);if(_snap[k]===j)return;_snap[k]=j;setByKey(k,p.new.valor);}
+    agendarRender();
+  }).subscribe();
+}
+async function nuvemResync(){
+  if(!S.nuvemAtiva||_pushing||_nuvemSt==='sync'||_nuvemSt==='erro')return;
+  try{aplicarLinhas(await nuvemPull());agendarRender();}catch(e){console.error(e);}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nuvemResync();});
+
+// ── Login e perfis ────────────────────────────────────────────
+function definirCicloAtual(){const t=new Date();let m=t.getMonth(),a=t.getFullYear();if(t.getDate()<S.cfg.diaInicio){m--;if(m<0){m=11;a--;}}S.mes=m;S.ano=a;}
+function erroLogin(msg){const e=g('loginError');e.textContent=msg;e.style.display='block';}
+async function fazerLogin(){
+  if(!NUVEM_CFG)return fazerLoginLocal();
+  if(_logando)return;
+  if(!sb){erroLogin('Sem conexão com a nuvem. Confira a internet e recarregue a página.');return;}
+  const em=g('inputEmail').value.trim().toLowerCase(),pw=g('inputSenha').value;
+  if(!em||!pw){erroLogin('Informe e-mail e senha.');return;}
+  _logando=true;
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
+    if(error){erroLogin('E-mail ou senha incorretos.');return;}
+    g('loginError').style.display='none';
+    await entrarNuvem(data.user);
+  }catch(e){console.error(e);erroLogin('Não consegui conectar. Tente de novo.');}
+  finally{_logando=false;}
+}
+async function entrarNuvem(user){
+  const {data:perf,error}=await sb.from('perfis').select('papel,obras').eq('user_id',user.id).maybeSingle();
+  if(error)throw error;
+  if(!perf){erroLogin('Seu usuário ainda não tem permissão. Fale com o Tadeu.');await sb.auth.signOut();return;}
+  S.papel=perf.papel;S.permObras=perf.obras||[];S.email=user.email;
+  const rows=await nuvemPull();
+  if(!rows.length){
+    if(S.papel!=='admin'){erroLogin('A nuvem ainda está vazia. Peça ao Tadeu para enviar os dados primeiro.');await sb.auth.signOut();return;}
+    const n=`${S.funcs.length} funcionários, ${S.nfs.length} NFs, ${S.caixa.length} lançamentos de caixa`;
+    g('loginScreen').classList.add('active');
+    confirmar(`A nuvem está <strong>vazia</strong>. Enviar os dados <strong>deste aparelho</strong> (${n}) para a nuvem?<br><br>Faça isso primeiro no aparelho do Tadeu.`,async()=>{
+      S.nuvemAtiva=true;_snap={};_nuvemSt='sync';
+      await nuvemPush();await anexosParaNuvem();
+      if(_nuvemSt!=='ok'){S.nuvemAtiva=false;return;}
+      finalizarEntrada();
+    });
+    return;
+  }
+  aplicarLinhas(rows);
+  finalizarEntrada();
+}
+function finalizarEntrada(){
+  S.nuvemAtiva=true;_nuvemSt='ok';
+  LS_DADOS.forEach(k=>{try{localStorage.removeItem(k);}catch{}});
+  definirCicloAtual();
+  if(S.papel==='ponto')S.aba='ponto';
+  const p=S.permObras;if(p&&p.length)S.obra=p.length===1?p[0]:'Todas';
+  nuvemAssinar();entrarNoApp();
+}
+function entrarNoApp(){
+  g('loginScreen').classList.remove('active');g('appScreen').classList.add('active');
+  aplicarModoPapel();iniciarApp();
+  if(sheetsApiKey&&sheetsId&&S.papel!=='ponto'){g('btnSync').style.display='inline-flex';sincronizarSheets();}
+  clearInterval(_tmrSession);_lastAct=Date.now();_tmrSession=setInterval(checkTimeout,30000);
+}
+function aplicarModoPapel(){document.body.classList.toggle('modo-ponto',S.papel==='ponto');}
+async function iniciarNuvem(){
+  if(!NUVEM_CFG||!sb)return;
+  try{const {data}=await sb.auth.getSession();if(data&&data.session)await entrarNuvem(data.session.user);}catch(e){console.error(e);}
+}
+async function fazerLogout(){
+  if(!S.nuvemAtiva)return fazerLogoutLocal();
+  clearInterval(_tmrSession);
+  try{await nuvemPush();}catch{}
+  try{await sb.auth.signOut();}catch{}
+  location.reload();
+}
+function nuvemCfg(){
+  if(!NUVEM_CFG)return`<div class="config-section"><div class="config-title">☁️ Nuvem</div><p style="font-size:11px;color:var(--muted);line-height:1.6">Modo <strong>local</strong>: os dados ficam só neste aparelho. Para usar com mais gente, ative a nuvem (Supabase) seguindo o passo a passo.</p></div>`;
+  return`<div class="config-section"><div class="config-title">☁️ Nuvem</div><div class="config-row"><label>Usuário</label><span>${esc(S.email)}</span></div><div class="config-row"><label>Perfil</label><span>${S.papel==='admin'?'Administrador':'Só ponto'}</span></div><div class="config-row"><label>Situação</label><span>${{ok:'sincronizado',sync:'salvando...',erro:'sem conexão'}[_nuvemSt]||'—'}</span></div><div style="margin-top:12px"><button class="btn-sm blue" onclick="recarregarNuvem()">🔄 Recarregar da nuvem</button></div></div>`;
+}
+async function recarregarNuvem(){try{aplicarLinhas(await nuvemPull());render();summary();toast('✅ Dados atualizados!');}catch(e){toast('❌ Falha ao conectar.');}}
+async function alterarSenhaNuvem(){
+  const n1=g('senhaNova1')?.value,n2=g('senhaNova2')?.value;
+  if(!n1||n1.length<6){toast('⚠️ Mínimo 6 caracteres!');return;}
+  if(n1!==n2){toast('❌ Senhas não conferem!');return;}
+  const {error}=await sb.auth.updateUser({password:n1});
+  toast(error?'❌ Não foi possível alterar.':'✅ Senha alterada!');
+  if(!error)render();
+}
 
 
 // ═══ BOOT ══════════════════════════════════════════════════════
-window.addEventListener('load',()=>{carregar();});
+window.addEventListener('load',()=>{carregar();iniciarNuvem();});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').classList.contains('active'))fazerLogin();});
 </script>
 </body>
