@@ -749,11 +749,15 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
 
 <script>
 'use strict';
-// ═══ NUVEM (Supabase) — cole aqui os 2 valores do passo a passo ═══
-// Deixe vazio para usar só neste aparelho (modo local).
+// ═══ NUVEM (Supabase) — conexão padrão embutida (chave pública) ═══
+// A publishable key é pública por desenho; a proteção é o login + RLS.
+// Configuração salva neste aparelho (Config → Trocar projeto) tem prioridade.
+// Desconectar grava {local:true} e volta ao modo só neste aparelho.
+const SUPABASE_URL_PADRAO='https://hwodbuipykmpxkdhsecb.supabase.co';
+const SUPABASE_KEY_PADRAO='sb_publishable_7TL0WCA8A1SMEzWTo9aCQQ_FDs2IJtR';
 const _sbCfg=(()=>{try{return JSON.parse(localStorage.getItem('z_supabase_cfg')||'{}');}catch{return{};}})();
-const SUPABASE_URL=_sbCfg.url||'';
-const SUPABASE_KEY=_sbCfg.anonKey||'';
+const SUPABASE_URL=_sbCfg.local?'':(_sbCfg.url||SUPABASE_URL_PADRAO);
+const SUPABASE_KEY=_sbCfg.local?'':(_sbCfg.anonKey||SUPABASE_KEY_PADRAO);
 const NUVEM_CFG=!!(SUPABASE_URL&&SUPABASE_KEY);
 const sb=(NUVEM_CFG&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
 function chavePareceServiceRole(k){try{const parte=k.split('.')[1];if(!parte)return false;const j=JSON.parse(atob(parte.replace(/-/g,'+').replace(/_/g,'/')));return j.role==='service_role';}catch{return false;}}
@@ -768,7 +772,7 @@ function configurarNuvemInicial(){
   alert('Nuvem configurada neste aparelho. A página vai recarregar para conectar.');
   location.reload();
 }
-function limparConfigNuvem(){if(!confirm('Desconectar a nuvem neste aparelho? Os dados da nuvem não são apagados.'))return;localStorage.removeItem('z_supabase_cfg');location.reload();}
+function limparConfigNuvem(){if(!confirm('Desconectar a nuvem neste aparelho? Os dados da nuvem não são apagados.'))return;localStorage.setItem('z_supabase_cfg',JSON.stringify({local:true}));location.reload();}
 // ═══ CONSTANTES ═══════════════════════════════════════════════
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const ST_CICLO=['?','P','F','M','O'],ST_LBL={'?':'?','P':'P','F':'F','M':'½',O:'★','—':'—'},ST_CLS={'?':'st-Q',P:'st-P',F:'st-F',M:'st-M',O:'st-O','—':'st-folga'};

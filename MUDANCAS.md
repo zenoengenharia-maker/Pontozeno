@@ -176,3 +176,10 @@ Calendário embutido e **editável em Config → Calendário 2027** (desmarcar u
 ### Testes do calendário
 
 `testes/calendario.test.js` (Node + jsdom, 21/21): Páscoa/datas móveis de 2027; feriado nacional, estadual e municipal reconhecidos; facultativos separados; ciclo 15/12/2026–14/01/2027 com 21 dias regulares e sem pendência em FDS/feriado; domingo excepcional com motivo contando presença/passagem/adicional e sem motivo não lançando; CLT com sábado normal; facultativo configurável; remover/adicionar data em Config; ciclo antigo sem mudança de valor; snapshot do ciclo aprovado; grade e Config exibindo o calendário; motivo no mapa de sincronização da nuvem. Os testes anteriores (26 + 12) não estavam no repositório; o boot foi conferido sem erros de console no DOM simulado e o arquivo servido localmente (HTTP 200).
+
+## Nuvem embutida (20/12/2026)
+
+- A conexão padrão do Supabase (URL do projeto pontozeno + publishable key, que é pública por desenho; a proteção é login + RLS) passou a vir embutida no app: abrir o link já cai na tela de login da nuvem, sem colar URL/chave em cada aparelho.
+- Configuração salva no aparelho (Config → Trocar projeto, só Dono) continua tendo prioridade; "Desconectar" grava modo local neste aparelho e o app volta a funcionar só localmente.
+- Nenhuma chave secreta (service_role) no código; trocar projeto continua recusando service_role.
+- Testes: `testes/nuvem-embutida.test.js` 6/6 e sintaxe JS conferida. As suítes com jsdom (calendário/redefinição) não rodaram neste ambiente por falta do módulo jsdom.
