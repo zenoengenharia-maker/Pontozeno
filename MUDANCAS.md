@@ -67,8 +67,22 @@ Aproveitando a base que já existia no código (tabela `dados` chave→JSON, rea
 6. Abra o app publicado, toque em **“☁️ Configurar / conectar nuvem (Supabase)”** na tela de login, cole URL e chave, e entre com seu e-mail/senha. Se a nuvem estiver vazia, confirme o envio dos dados deste aparelho.
 7. Para cada pessoa da equipe: crie o login em **Authentication → Users → Add user**, depois no app em **Config → Usuários da nuvem** ative, escolha o perfil e (para líder) as obras com o nome exato.
 8. Cada aparelho configura a nuvem uma vez (passo 6) e depois entra com o login individual.
+9. Para a redefinição de senha por e-mail funcionar: **Authentication → URL Configuration** → **Site URL** e **Redirect URLs** com `https://zenoengenharia-maker.github.io/Pontozeno/`.
 
 O que só dá para validar depois disso: login real, RLS com usuários de cada perfil, realtime entre dois aparelhos, upload/download de comprovante no Storage e a migração dos dados reais. Nada disso foi testado contra um projeto Supabase de verdade, porque não há projeto/chaves ainda — a lógica foi testada localmente com mocks (abaixo).
+
+## Redefinição de senha (20/12/2026)
+
+Pedido do Tadeu depois que a senha do usuário dono deu incorreta no login da nuvem. A tela de login ganhou abas próprias (sem prompt):
+
+- **“Esqueci minha senha / Redefinir senha”** abre a aba de redefinição, com o e-mail pré-preenchido a partir do login, botão **“Enviar link de redefinição”** e voltar ao login. Com a nuvem configurada, chama `sb.auth.resetPasswordForEmail` com `redirectTo` para a própria página do app e mostra mensagem neutra (“se o e-mail tiver acesso, o link foi enviado”), sem revelar se a conta existe; limite de tentativas e falha de rede têm mensagem própria.
+- Ao abrir o **link do e-mail** (`type=recovery` / evento `PASSWORD_RECOVERY`), o app mostra a aba **“Criar nova senha”** (nova senha + confirmação, mínimo 8 caracteres), salva com `sb.auth.updateUser`, limpa o hash da URL e entra com a sessão de recuperação (validando o perfil como num login normal). Link expirado/usado pede um novo link.
+- **Sem nuvem configurada (modo local)**, a aba explica que a redefinição por e-mail exige conectar a nuvem primeiro e oferece o botão de configurar — não há recuperação local.
+- Enter funciona na aba visível; login local, primeiro acesso e login da nuvem não mudaram.
+
+> ⚠️ **Pré-requisito no Supabase:** o endereço do app precisa estar permitido para o link do e-mail voltar para ele. Em **Authentication → URL Configuration**, defina **Site URL** como `https://zenoengenharia-maker.github.io/Pontozeno/` e adicione o mesmo endereço em **Redirect URLs**. Sem isso, o Supabase ignora o `redirectTo` e o link cai na Site URL padrão.
+
+Testes: `testes/redefinir-senha.test.js` (Node + jsdom, Supabase mockado) cobrindo abertura/fechamento das abas, pré-preenchimento, validação de e-mail e de senha (mín. 8 + confirmação), chamada de reset com `redirectTo`, mensagem neutra, limite de tentativas, abertura pelo hash de recovery sem auto-login, `updateUser`, limpeza do hash, entrada no app e o modo local.
 
 ## Primeiro acesso e usuários (modo local, sem nuvem)
 

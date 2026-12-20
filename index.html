@@ -43,6 +43,10 @@ button{cursor:pointer}
 .field-group input::placeholder{color:rgba(255,255,255,.25)}
 .field-group input:focus{border-color:var(--gold)}
 .error-msg{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:10px 14px;color:#fca5a5;font-size:12px}
+.success-msg{background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.35);border-radius:8px;padding:10px 14px;color:#86efac;font-size:12px;line-height:1.5}
+.login-panel{display:flex;flex-direction:column;gap:18px}
+.login-link{text-align:center;margin-top:2px}
+.login-link a{font-size:12px;color:var(--gold);text-decoration:none;font-weight:600}
 
 /* BUTTONS */
 .btn-primary{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);border:none;border-radius:10px;padding:14px 20px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;letter-spacing:.5px;width:100%}
@@ -308,6 +312,7 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
     <h2 class="login-title">Sistema ZENO</h2>
     <p class="login-desc">Folha · Notas Fiscais · Acordos · Fornecedores · Caixa</p>
     <div id="loginError" class="error-msg" style="display:none"></div>
+    <div id="loginPanel" class="login-panel">
     <div class="field-group" id="primeiroNomeWrap" style="display:none">
       <label>Seu nome (primeiro acesso)</label>
       <input id="inputNome" type="text" placeholder="Nome do dono" autocomplete="name"/>
@@ -324,11 +329,41 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
       <label>Confirmar senha</label>
       <input id="inputSenhaConf" type="password" placeholder="Repita a senha" autocomplete="new-password"/>
     </div>
-    <p style="text-align:center;margin-top:14px"><a href="#" onclick="configurarNuvemInicial();return false" style="font-size:11px;color:var(--muted)">☁️ Configurar / conectar nuvem (Supabase)</a></p><p id="loginHint" style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.5"></p>
+    <p class="login-link"><a href="#" onclick="abrirRedefinirSenha();return false">Esqueci minha senha / Redefinir senha</a></p>
+    <p style="text-align:center;margin-top:2px"><a href="#" onclick="configurarNuvemInicial();return false" style="font-size:11px;color:var(--muted)">☁️ Configurar / conectar nuvem (Supabase)</a></p><p id="loginHint" style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.5"></p>
     <button class="btn-primary" id="btnLogin" onclick="fazerLogin()">
       Entrar
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
     </button>
+    </div>
+    <div id="resetPanel" class="login-panel" style="display:none">
+      <h3 style="color:#fff;font-size:18px;margin:0">Redefinir senha</h3>
+      <p style="font-size:12px;color:rgba(255,255,255,.6);line-height:1.6;margin:0">Informe o e-mail do seu acesso. Enviaremos um link para você criar uma nova senha.</p>
+      <div id="resetMsg" style="display:none"></div>
+      <div id="resetLocalAviso" class="error-msg" style="display:none">A redefinição por e-mail exige a nuvem conectada. Conecte o Supabase neste aparelho primeiro e depois peça o link.</div>
+      <div class="field-group">
+        <label>E-mail</label>
+        <input id="inputResetEmail" type="email" placeholder="zenoengenharia@gmail.com" autocomplete="username"/>
+      </div>
+      <button class="btn-primary" id="btnEnviarReset" onclick="enviarLinkRedefinicao()">Enviar link de redefinição</button>
+      <button class="btn-primary" id="btnResetConfigNuvem" style="display:none" onclick="configurarNuvemInicial()">☁️ Configurar / conectar nuvem</button>
+      <p class="login-link"><a href="#" onclick="voltarAoLogin();return false">← Voltar ao login</a></p>
+    </div>
+    <div id="novaSenhaPanel" class="login-panel" style="display:none">
+      <h3 style="color:#fff;font-size:18px;margin:0">Criar nova senha</h3>
+      <p style="font-size:12px;color:rgba(255,255,255,.6);line-height:1.6;margin:0">Você abriu o link de redefinição. Defina uma nova senha com pelo menos 8 caracteres.</p>
+      <div id="novaSenhaMsg" style="display:none"></div>
+      <div class="field-group">
+        <label>Nova senha</label>
+        <input id="inputNovaSenha" type="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password"/>
+      </div>
+      <div class="field-group">
+        <label>Confirmar nova senha</label>
+        <input id="inputNovaSenhaConf" type="password" placeholder="Repita a nova senha" autocomplete="new-password"/>
+      </div>
+      <button class="btn-primary" id="btnSalvarNovaSenha" onclick="salvarNovaSenhaRecuperacao()">Salvar nova senha</button>
+      <p class="login-link"><a href="#" onclick="voltarAoLogin();return false">← Voltar ao login</a></p>
+    </div>
   </div>
 </div>
 
@@ -1078,7 +1113,7 @@ function restaurarSessaoLocal(){
   if(NUVEM_CFG)return false;
   try{const id=sessionStorage.getItem('z_session'),u=S.usuarios.find(x=>x.id===id&&x.ativo!==false);if(!u)return false;S.usuarioAtual=u;S.papel=u.papel;S.email=u.email;S.permObras=u.obras?.length?u.obras:null;entrarNoApp();return true;}catch{return false;}
 }
-function fazerLogoutLocal(){clearInterval(_tmrSession);try{sessionStorage.removeItem('z_session');}catch{}S.usuarioAtual=null;S.papel='consulta';S.permObras=null;g('appScreen').classList.remove('active');g('loginScreen').classList.add('active');g('inputSenha').value='';g('timeoutBar').style.display='none';prepararLogin();}
+function fazerLogoutLocal(){clearInterval(_tmrSession);try{sessionStorage.removeItem('z_session');}catch{}S.usuarioAtual=null;S.papel='consulta';S.permObras=null;g('appScreen').classList.remove('active');g('loginScreen').classList.add('active');g('inputSenha').value='';g('timeoutBar').style.display='none';mostrarAbaLogin('login');prepararLogin();}
 function aplicarPermissoesUI(){
   document.body.classList.toggle('modo-lider',ehLider());
   document.body.classList.toggle('modo-ponto',ehLider());
@@ -2451,6 +2486,90 @@ async function fazerLogin(){
   }catch(e){console.error(e);erroLogin('Não consegui conectar. Tente de novo.');}
   finally{_logando=false;}
 }
+// ── Redefinição de senha (aba própria na tela de login) ───────
+let _recuperacaoSenha=false,_enviandoReset=false,_salvandoNovaSenha=false;
+function mostrarAbaLogin(qual){
+  const mapa={login:'loginPanel',reset:'resetPanel',nova:'novaSenhaPanel'};
+  Object.entries(mapa).forEach(([k,id])=>{const el=g(id);if(el)el.style.display=(k===qual?'flex':'none');});
+  const err=g('loginError');if(err&&qual!=='login')err.style.display='none';
+}
+function msgPainel(id,txt,ok){
+  const el=g(id);if(!el)return;
+  el.className=ok?'success-msg':'error-msg';el.textContent=txt;el.style.display='block';
+}
+function abrirRedefinirSenha(){
+  const em=(g('inputEmail')?.value||'').trim();
+  if(em)g('inputResetEmail').value=em;
+  const local=!NUVEM_CFG;
+  g('resetLocalAviso').style.display=local?'block':'none';
+  g('btnEnviarReset').style.display=local?'none':'flex';
+  g('btnResetConfigNuvem').style.display=local?'flex':'none';
+  g('resetMsg').style.display='none';
+  mostrarAbaLogin('reset');
+  setTimeout(()=>g('inputResetEmail')?.focus(),50);
+}
+function voltarAoLogin(){mostrarAbaLogin('login');prepararLogin();}
+async function enviarLinkRedefinicao(){
+  if(_enviandoReset)return;
+  if(!NUVEM_CFG||!sb){msgPainel('resetMsg','Conecte a nuvem (Supabase) neste aparelho primeiro para redefinir a senha por e-mail.');return;}
+  const em=(g('inputResetEmail').value||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){msgPainel('resetMsg','Informe um e-mail válido.');return;}
+  _enviandoReset=true;const btn=g('btnEnviarReset');btn.disabled=true;btn.textContent='Enviando...';
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+    if(error){
+      const m=String(error.message||'').toLowerCase();
+      if(error.status===429||m.includes('rate')||m.includes('too many'))msgPainel('resetMsg','Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.');
+      else if(m.includes('fetch')||m.includes('network'))msgPainel('resetMsg','Sem conexão com a nuvem. Confira a internet e tente de novo.');
+      else msgPainel('resetMsg','Não consegui enviar o link agora. Tente de novo em instantes.');
+      return;
+    }
+    msgPainel('resetMsg','Se o e-mail tiver acesso ao sistema, o link de redefinição foi enviado. Confira a caixa de entrada e o spam.',true);
+  }catch(e){
+    console.error(e);
+    msgPainel('resetMsg','Sem conexão com a nuvem. Confira a internet e tente de novo.');
+  }finally{_enviandoReset=false;btn.disabled=false;btn.textContent='Enviar link de redefinição';}
+}
+function abrirNovaSenha(){
+  _recuperacaoSenha=true;
+  g('loginScreen').classList.add('active');g('appScreen').classList.remove('active');
+  g('novaSenhaMsg').style.display='none';
+  mostrarAbaLogin('nova');
+  setTimeout(()=>g('inputNovaSenha')?.focus(),50);
+}
+async function salvarNovaSenhaRecuperacao(){
+  if(_salvandoNovaSenha)return;
+  if(!NUVEM_CFG||!sb){msgPainel('novaSenhaMsg','Conecte a nuvem (Supabase) neste aparelho e abra o link do e-mail de novo.');return;}
+  const n1=g('inputNovaSenha').value,n2=g('inputNovaSenhaConf').value;
+  if(!n1||n1.length<8){msgPainel('novaSenhaMsg','A nova senha precisa ter pelo menos 8 caracteres.');return;}
+  if(n1!==n2){msgPainel('novaSenhaMsg','As senhas não conferem.');return;}
+  _salvandoNovaSenha=true;const btn=g('btnSalvarNovaSenha');btn.disabled=true;btn.textContent='Salvando...';
+  try{
+    const {data,error}=await sb.auth.updateUser({password:n1});
+    if(error){
+      const m=String(error.message||'').toLowerCase();
+      if(m.includes('session')||m.includes('expired')||m.includes('token'))msgPainel('novaSenhaMsg','O link de redefinição expirou ou já foi usado. Volte ao login e peça um novo link.');
+      else if(m.includes('fetch')||m.includes('network'))msgPainel('novaSenhaMsg','Sem conexão com a nuvem. Confira a internet e tente de novo.');
+      else msgPainel('novaSenhaMsg','Não consegui salvar a nova senha. Tente de novo ou peça um novo link.');
+      return;
+    }
+    _recuperacaoSenha=false;
+    try{history.replaceState(null,'',location.pathname+location.search);}catch{}
+    g('inputNovaSenha').value='';g('inputNovaSenhaConf').value='';
+    const user=data?.user||(await sb.auth.getSession()).data?.session?.user;
+    if(user){mostrarAbaLogin('login');await entrarNuvem(user);}
+    else{voltarAoLogin();erroLogin('Senha redefinida! Entre com a nova senha.');}
+  }catch(e){
+    console.error(e);
+    msgPainel('novaSenhaMsg','Sem conexão com a nuvem. Confira a internet e tente de novo.');
+  }finally{_salvandoNovaSenha=false;btn.disabled=false;btn.textContent='Salvar nova senha';}
+}
+function detectarRecuperacaoSenha(){
+  if(!NUVEM_CFG||!sb)return false;
+  const hash=location.hash||'';
+  if(/(^|[#&])type=recovery(&|$)/.test(hash)){abrirNovaSenha();return true;}
+  return false;
+}
 async function entrarNuvem(user){
   let perf=null;
   try{
@@ -2558,8 +2677,8 @@ async function alterarSenhaNuvem(){
 
 
 // ═══ BOOT ══════════════════════════════════════════════════════
-window.addEventListener('load',()=>{carregar();prepararLogin();if(NUVEM_CFG)iniciarNuvem();else restaurarSessaoLocal();});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').classList.contains('active'))fazerLogin();});
+window.addEventListener('load',()=>{carregar();prepararLogin();if(NUVEM_CFG&&sb&&sb.auth.onAuthStateChange)sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')abrirNovaSenha();});if(detectarRecuperacaoSenha())return;if(NUVEM_CFG)iniciarNuvem();else restaurarSessaoLocal();});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!document.getElementById('loginScreen').classList.contains('active'))return;if(document.getElementById('novaSenhaPanel').style.display!=='none')salvarNovaSenhaRecuperacao();else if(document.getElementById('resetPanel').style.display!=='none')enviarLinkRedefinicao();else fazerLogin();});
 </script>
 </body>
 </html>
