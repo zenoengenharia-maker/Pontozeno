@@ -284,6 +284,13 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
   .pag-cols{grid-template-columns:1fr 1fr}.mini-cards{grid-template-columns:1fr 1fr}
   .compare-grid{grid-template-columns:1fr}
 }
+.st-folga{background:#e2e8f0;color:#64748b}.st-feriado{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}.st-facultativo{background:#fef9c3;color:#854d0e;border:1px dashed #eab308}.th-fds{background:#334155!important}.th-feriado{background:#7f1d1d!important}.th-facultativo{background:#713f12!important}.cal-strip{background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;box-shadow:var(--shadow);font-size:11px;line-height:1.7}.cal-strip .fer{color:#991b1b;font-weight:700}.cal-strip .fac{color:#854d0e}.cal-row{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px}.cal-badge{font-size:9px;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap}.cb-fer{background:#fee2e2;color:#991b1b}.cb-fac{background:#fef9c3;color:#854d0e}
+.st-Q{background:#fef3c7;color:#92400e;border:1px dashed #f59e0b}.st-M{background:#ffedd5;color:#c2410c}.st-O{background:#ede9fe;color:#6d28d9}
+.alert-panel{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:11px;line-height:1.6;color:#7c2d12}.alert-panel.ok{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}.alert-panel b{color:inherit}
+.fech-bar{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow);display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11px}
+.pix-alert{color:#dc2626;font-weight:800}.user-row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--border);padding:8px 0;font-size:11px}
+body.modo-lider .summary-bar,body.modo-lider .filter-actions,body.modo-lider .tab-nav{display:none}
+button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -301,6 +308,10 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
     <h2 class="login-title">Sistema ZENO</h2>
     <p class="login-desc">Folha · Notas Fiscais · Acordos · Fornecedores · Caixa</p>
     <div id="loginError" class="error-msg" style="display:none"></div>
+    <div class="field-group" id="primeiroNomeWrap" style="display:none">
+      <label>Seu nome (primeiro acesso)</label>
+      <input id="inputNome" type="text" placeholder="Nome do dono" autocomplete="name"/>
+    </div>
     <div class="field-group">
       <label>E-mail</label>
       <input id="inputEmail" type="email" placeholder="zenoengenharia@gmail.com" autocomplete="username"/>
@@ -309,15 +320,15 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
       <label>Senha</label>
       <input id="inputSenha" type="password" placeholder="••••••••" autocomplete="current-password"/>
     </div>
-    <button class="btn-primary" onclick="fazerLogin()">
+    <div class="field-group" id="primeiroConfWrap" style="display:none">
+      <label>Confirmar senha</label>
+      <input id="inputSenhaConf" type="password" placeholder="Repita a senha" autocomplete="new-password"/>
+    </div>
+    <p style="text-align:center;margin-top:14px"><a href="#" onclick="configurarNuvemInicial();return false" style="font-size:11px;color:var(--muted)">☁️ Configurar / conectar nuvem (Supabase)</a></p><p id="loginHint" style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.5"></p>
+    <button class="btn-primary" id="btnLogin" onclick="fazerLogin()">
       Entrar
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
     </button>
-    <div style="text-align:center"><a href="#" onclick="toggleSheetsCfg()" style="font-size:10px;color:rgba(255,255,255,.3)">⚙️ Google Sheets</a></div>
-    <div id="sheetsCfg" style="display:none">
-      <div class="field-group"><label>API Key Google</label><input id="inputApiKey" type="password" placeholder="AIzaSy..."/></div>
-      <div class="field-group"><label>ID da Planilha</label><input id="inputSheetId" type="text" placeholder="ID da planilha"/></div>
-    </div>
   </div>
 </div>
 
@@ -388,6 +399,22 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
         <div class="form-field"><label>Salário Bruto (R$)</label><input id="editSalario" type="number" step="0.01" placeholder="1789.00"/></div>
       </div>
       <div class="form-row">
+        <div class="form-field"><label>CPF / documento</label><input id="editDocumento" type="text" placeholder="CPF ou documento"/></div>
+        <div class="form-field"><label>Telefone</label><input id="editTelefone" type="tel" placeholder="(98) 90000-0000"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Chave Pix</label><input id="editPix" type="text" placeholder="Chave Pix"/></div>
+        <div class="form-field"><label>Nome do recebedor Pix</label><input id="editPixNome" type="text" placeholder="Nome que aparece no Pix"/></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:11px;margin:4px 0 10px"><input id="editPixConferido" type="checkbox"/> Pix conferido (nome do recebedor confirmado)</label>
+      <div class="form-row">
+        <div class="form-field"><label>Vínculo</label><select id="editVinculo" onchange="jornadaPadraoVinculo()"><option value="diarista">Diarista</option><option value="CLT">CLT</option><option value="prestador">Prestador</option></select></div>
+        <div class="form-field"><label>Jornada (escala)</label><select id="editJornada"><option value="1,2,3,4,5">Segunda a sexta</option><option value="1,2,3,4,5,6">Segunda a sábado</option><option value="1,2,3,4,5,6,0">Segunda a domingo</option></select></div>
+        <div class="form-field"><label>Passagem por dia (R$)</label><input id="editPassagemDia" type="number" step="0.01" min="0" placeholder="0,00"/></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:11px;margin:4px 0 10px"><input id="editFeriadoNormal" type="checkbox"/> Feriado é dia normal de trabalho para esta pessoa (sem adicional excepcional)</label>
+      <div class="form-field"><label>Regra de bônus</label><input id="editRegraBonus" type="text" placeholder="Ex.: produção acima da meta, autorizado pelo líder"/></div>
+      <div class="form-row">
         <div class="form-field"><label>Data de Admissão</label><input id="editAdmissao" type="date"/></div>
         <div class="form-field"><label>Status</label>
           <select id="editStatus"><option>Ativo</option><option>Afastado</option><option>Demitido</option></select>
@@ -449,7 +476,7 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
       <div class="form-field"><label>Cliente / Tomador</label><input id="nfCliente" type="text" placeholder="Nome do cliente"/></div>
       <div class="form-row">
         <div class="form-field"><label>Obra</label><select id="nfObra"></select></div>
-        <div class="form-field"><label>Recebimento previsto</label><input id="nfDataPrev" type="date"/></div>
+        <div class="form-field"><label>Vencimento / recebimento previsto</label><input id="nfDataPrev" type="date"/></div>
       </div>
       <div class="form-field"><label>Descrição do serviço</label><input id="nfDesc" type="text" placeholder="Ex: Medição 03 — alvenaria"/></div>
       <div class="form-field"><label>Valor bruto da NF (R$)</label><input id="nfValor" type="number" step="0.01" min="0" oninput="nfPreview()" placeholder="0,00"/></div>
@@ -463,6 +490,11 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
         <div class="form-field"><label>COFINS</label><input id="nf_cofins" type="number" step="0.01" min="0" oninput="nfPreview()"/></div>
         <div class="form-field"><label>CSLL</label><input id="nf_csll" type="number" step="0.01" min="0" oninput="nfPreview()"/></div>
       </div>
+      <div class="form-row">
+        <div class="form-field"><label>Retenção total real (R$, opcional)</label><input id="nfRetValor" type="number" step="0.01" min="0" oninput="nfPreview()" placeholder="Se preencher, vale este valor"/></div>
+        <div class="form-field"><label>Status de recebimento</label><select id="nfStatusRec"><option value="pendente">Pendente</option><option value="recebida">Recebida</option><option value="vencida">Vencida (não recebida)</option></select></div>
+      </div>
+      <div class="form-field"><label>Anexo da NFS-e (PDF/XML, máx. 8 MB)</label><input id="nfAnexo" type="file" accept="application/pdf,text/xml,application/xml,.xml"/><div id="nfAnexoAtual" style="font-size:10px;color:var(--muted);margin-top:4px"></div></div>
       <div class="prev" id="nfPrev"></div>
       <p class="hint">Retenção = imposto que o cliente segura e paga por você. O que sobra do imposto total da NF é o que a Zeno paga. Confirme as alíquotas com a contabilidade.</p>
     </div>
@@ -684,17 +716,30 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
 'use strict';
 // ═══ NUVEM (Supabase) — cole aqui os 2 valores do passo a passo ═══
 // Deixe vazio para usar só neste aparelho (modo local).
-const SUPABASE_URL='';
-const SUPABASE_KEY='';
+const _sbCfg=(()=>{try{return JSON.parse(localStorage.getItem('z_supabase_cfg')||'{}');}catch{return{};}})();
+const SUPABASE_URL=_sbCfg.url||'';
+const SUPABASE_KEY=_sbCfg.anonKey||'';
 const NUVEM_CFG=!!(SUPABASE_URL&&SUPABASE_KEY);
 const sb=(NUVEM_CFG&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+function chavePareceServiceRole(k){try{const parte=k.split('.')[1];if(!parte)return false;const j=JSON.parse(atob(parte.replace(/-/g,'+').replace(/_/g,'/')));return j.role==='service_role';}catch{return false;}}
+function configurarNuvemInicial(){
+  const url=(prompt('URL do projeto Supabase (https://SEU-PROJETO.supabase.co):',SUPABASE_URL)||'').trim().replace(/\/$/,'');
+  if(!url)return;
+  if(!/^https:\/[a-z0-9-]+\.supabase\.co$/i.test(url)){alert('URL inválida. Use https://SEU-PROJETO.supabase.co');return;}
+  const key=(prompt('Chave pública (anon/publishable key) do Supabase. NUNCA cole a service_role:')||'').trim();
+  if(!key)return;
+  if(chavePareceServiceRole(key)){alert('Essa é a service_role (secreta). Não use no app. Cole a anon/publishable key.');return;}
+  localStorage.setItem('z_supabase_cfg',JSON.stringify({url,anonKey:key}));
+  alert('Nuvem configurada neste aparelho. A página vai recarregar para conectar.');
+  location.reload();
+}
+function limparConfigNuvem(){if(!confirm('Desconectar a nuvem neste aparelho? Os dados da nuvem não são apagados.'))return;localStorage.removeItem('z_supabase_cfg');location.reload();}
 // ═══ CONSTANTES ═══════════════════════════════════════════════
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-const ST_CICLO=['P','F','M','O'],ST_LBL={P:'P',F:'F',M:'½',O:'★'},ST_CLS={P:'st-P',F:'st-F',M:'st-M',O:'st-O'};
+const ST_CICLO=['?','P','F','M','O'],ST_LBL={'?':'?','P':'P','F':'F','M':'½',O:'★','—':'—'},ST_CLS={'?':'st-Q',P:'st-P',F:'st-F',M:'st-M',O:'st-O','—':'st-folga'};
 const PAG_ST=['Pendente','Parcial','Pago'],PAG_CLS={Pendente:'pag-pend',Parcial:'pag-parc',Pago:'pag-pago'},PAG_ICO={Pendente:'🔴',Parcial:'🟡',Pago:'🟢'};
 const OBRAS_P=['Montparnasse','Mikonos','La Touche','Bela Vista','Ponta da Areia'];
-const CFG_DEF={diaInicio:15,aliq:0,ret:{iss:0,inss:0,irrf:0,pis:0,cofins:0,csll:0}};
-const EMAIL_ADM='zenoengenharia@gmail.com', SENHA_ADM='adm123';
+const CFG_DEF={diaInicio:15,aliq:0,ret:{iss:0,inss:0,irrf:0,pis:0,cofins:0,csll:0},feriados:[],migracaoPresencaEm:'',calendarioEm:'',calRemovidos:[],calExtras:[],facultativoFolga:true};
 const FUNCS_P=[
   {id:1,nome:'CARLOS CESAR ROQUE DE LIMA',funcao:'Encarregado',obra:'Montparnasse',diaria:105.73,salario:2114.60,admissao:'',status:'Ativo'},
   {id:2,nome:'JOSÉ REINALDO CORREIA',funcao:'Pedreiro',obra:'Montparnasse',diaria:107.23,salario:2144.60,admissao:'',status:'Ativo'},
@@ -721,14 +766,14 @@ const FUNCS_P=[
 ];
 
 // ═══ ESTADO ════════════════════════════════════════════════════
-let S={senha:SENHA_ADM,obras:[...OBRAS_P],funcs:[],registros:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],contratos:[],boletos:[],forn:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null,papel:'admin',permObras:null,email:'',nuvemAtiva:false};
+let S={usuarios:[],usuarioAtual:null,auditoria:[],confirmacoes:{},fechamentos:{},obras:[...OBRAS_P],funcs:[],registros:{},motivos:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],contratos:[],boletos:[],forn:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null,papel:'consulta',permObras:null,email:'',nuvemAtiva:false};
 let sheetsApiKey='',sheetsId='';
 
 // ═══ STORAGE ═══════════════════════════════════════════════════
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}}};
-function carregar(){S.senha=LS.get('z_senha',SENHA_ADM);S.obras=LS.get('z_obras',[...OBRAS_P]);S.funcs=LS.get('z_funcs',[...FUNCS_P]);S.registros=LS.get('z_reg',{});S.pagamentos=LS.get('z_pag',{});S.ocorrencias=LS.get('z_oc',{});carregarNovos();sheetsApiKey=localStorage.getItem('z_apikey')||'';sheetsId=localStorage.getItem('z_sheetid')||'';}
-function salvar(){if(S.nuvemAtiva){nuvemAgendar();return;}LS.set('z_obras',S.obras);LS.set('z_funcs',S.funcs);LS.set('z_reg',S.registros);LS.set('z_pag',S.pagamentos);LS.set('z_oc',S.ocorrencias);salvarNovos();}
-function salvarSenha(){LS.set('z_senha',S.senha);}
+function carregar(){S.usuarios=LS.get('z_users',[]);S.auditoria=LS.get('z_audit',[]);S.confirmacoes=LS.get('z_confirm',{});S.fechamentos=LS.get('z_fech',{});S.obras=LS.get('z_obras',[...OBRAS_P]);S.funcs=LS.get('z_funcs',[...FUNCS_P]);S.registros=LS.get('z_reg',{});S.motivos=LS.get('z_motivos',{});S.pagamentos=LS.get('z_pag',{});S.ocorrencias=LS.get('z_oc',{});carregarNovos();normalizarDados();sheetsApiKey=localStorage.getItem('z_apikey')||'';sheetsId=localStorage.getItem('z_sheetid')||'';}
+function salvar(){if(S.nuvemAtiva){try{localStorage.setItem('z_cloud_cache',JSON.stringify(mapaChaves()));localStorage.setItem('z_cloud_pendente','1');}catch{}nuvemAgendar();return;}LS.set('z_obras',S.obras);LS.set('z_funcs',S.funcs);LS.set('z_reg',S.registros);LS.set('z_motivos',S.motivos);LS.set('z_pag',S.pagamentos);LS.set('z_oc',S.ocorrencias);LS.set('z_users',S.usuarios);LS.set('z_audit',S.auditoria);LS.set('z_confirm',S.confirmacoes);LS.set('z_fech',S.fechamentos);salvarNovos();}
+function salvarUsuarios(){LS.set('z_users',S.usuarios);}
 
 // ═══ HELPERS ═══════════════════════════════════════════════════
 const fmtBRL=v=>(+v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -744,20 +789,355 @@ const r2=v=>Math.round((+v+Number.EPSILON)*100)/100;
 // Ciclo da folha: identificado pelo mês em que começa. Ex.: dia 15 → 15/dez a 14/jan.
 function cicloInfo(ano,mes){const D=S.cfg.diaInicio,ini=new Date(ano,mes,D),fim=D===1?new Date(ano,mes+1,0):new Date(ano,mes+1,D-1);return{ini,fim,iniISO:iso(ini),fimISO:iso(fim)};}
 // Dias trabalháveis do ciclo (datas ISO), exceto domingos
-function diasUteis(ano,mes){const c=cicloInfo(ano,mes),r=[];for(let d=new Date(c.ini);d<=c.fim;d.setDate(d.getDate()+1))if(d.getDay()!==0)r.push(iso(d));return r;}
-function getSt(fid,dia){return S.registros[chave()]?.[fid]?.[dia]??'P';}
-function calcFunc(f,ck){const ck2=ck||chave(),dias=diasUteis(+ck2.split('-')[0],+ck2.split('-')[1]-1),reg=S.registros[ck2]?.[f.id]||{};let fa=0,me=0,pr=0;dias.forEach(d=>{const s=reg[d]??'P';if(s==='F')fa++;else if(s==='M')me++;else if(s==='O')pr++;});const dF=fa*f.diaria,dM=me*(f.diaria/2);return{total:dias.length,fa,me,pr,dF,dM,rec:Math.max(0,f.salario-dF-dM)};}
-function getPag(fid){return S.pagamentos[chave()]?.[fid]??{adiantamento:0,pago:0,status:'Pendente',obs:''};}
+function diasUteis(ano,mes){return diasCiclo(ano,mes).filter(diaRegular);}
+function getSt(fid,dia){return getStCiclo(fid,dia,chave());}
+function calcFunc(f,ck){
+  const ck2=ck||chave();
+  const fech=S.fechamentos?.[ck2];
+  if(fech&&['aprovado','pago'].includes(fech.status)&&fech.snapshot&&fech.snapshot[f.id])return{...fech.snapshot[f.id]};
+  const dias=diasCiclo(+ck2.split('-')[0],+ck2.split('-')[1]-1);
+  let fa=0,me=0,pr=0,presencas=0,pendentes=0,regulares=0,presRegulares=0,diasExcepcionais=0,valorExcepcional=0,semMotivo=0;
+  dias.forEach(d=>{
+    const st=getStCiclo(f.id,d,ck2),reg=diaRegularPessoa(f,d);
+    if(reg)regulares++;
+    if(st==='?')pendentes++;
+    const peso=(st==='P'||st==='O')?1:(st==='M'?0.5:0);
+    presencas+=peso;
+    if(reg){presRegulares+=peso;if(st==='F')fa++;else if(st==='M')me++;else if(st==='O')pr++;}
+    else if(peso>0){
+      diasExcepcionais+=peso;
+      if(d>=(S.cfg.calendarioEm||'9999-12-31'))valorExcepcional+=peso*num(f.diaria);
+      if(d>=(S.cfg.calendarioEm||'9999-12-31')&&!(S.motivos?.[ck2]?.[f.id]?.[d]))semMotivo++;
+    }
+  });
+  const dF=r2(fa*num(f.diaria)),dM=r2(me*(num(f.diaria)/2)),extra=r2(valorExcepcional),passagem=r2(presencas*num(f.passagemDia)),pag=S.pagamentos[ck2]?.[f.id]||{},bonus=r2(num(pag.bonus)),outros=r2(num(pag.outrosDescontos)),adiantamento=r2(num(pag.adiantamento)),rec=r2(Math.max(0,num(f.salario)-dF-dM+extra+passagem+bonus-outros)),totalLiquido=r2(Math.max(0,rec-adiantamento));
+  return{total:regulares,fa,me,pr,presencas,presRegulares,pendentes,diasExcepcionais,extra,semMotivo,dF,dM,passagem,bonus,outrosDescontos:outros,adiantamento,rec,totalLiquido,saldo:r2(Math.max(0,totalLiquido-num(pag.pago)))};
+}
+function getPag(fid){return {adiantamento:0,pago:0,bonus:0,bonusMotivo:'',bonusAutorizador:'',outrosDescontos:0,dataPagamento:'',banco:'',comprovante:null,status:'Pendente',obs:'',...(S.pagamentos[chave()]?.[fid]||{})};}
 function setPag(fid,d){if(!S.pagamentos[chave()])S.pagamentos[chave()]={};S.pagamentos[chave()][fid]={...getPag(fid),...d};salvar();}
 function getOcs(fid){return S.ocorrencias?.[fid]||[];}
 function filtrados(){const ok=f=>f.status!=='Demitido'&&(!S.permObras||!S.permObras.length||S.permObras.includes(f.obra));return S.obra==='Todas'?S.funcs.filter(ok):S.funcs.filter(f=>f.obra===S.obra&&ok(f));}
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2800);}
 
+// ═══ AJUSTES: USUÁRIOS, PERMISSÕES, AUDITORIA, PRESENÇA E FECHAMENTO ═══
+const PAPEIS={dono:'Dono',financeiro:'Financeiro',lider:'Líder',consulta:'Consulta',admin:'Dono',ponto:'Líder'};
+function papelAtual(){return {admin:'dono',ponto:'lider'}[S.papel]||S.papel||'consulta';}
+const ehDono=()=>papelAtual()==='dono';
+const ehFinanceiro=()=>['dono','financeiro'].includes(papelAtual());
+const ehLider=()=>papelAtual()==='lider';
+const ehConsulta=()=>papelAtual()==='consulta';
+function podeObra(obra){return !ehLider()||!S.permObras||!S.permObras.length||S.permObras.includes(obra);}
+function negar(msg){toast('⛔ '+(msg||'Sem permissão para esta ação.'));return false;}
+function exigir(cond,msg){return cond?true:negar(msg);}
+function usuarioLabel(){return S.usuarioAtual?`${S.usuarioAtual.nome||S.usuarioAtual.email} (${PAPEIS[papelAtual()]||papelAtual()})`:(S.email||'usuário');}
+function registrarAuditoria(acao,entidade,detalhe,antes,depois){
+  if(!Array.isArray(S.auditoria))S.auditoria=[];
+  const limpo=v=>{if(v===undefined)return undefined;try{return JSON.parse(JSON.stringify(v));}catch{return String(v);}};
+  S.auditoria.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),em:new Date().toISOString(),usuario:S.usuarioAtual?.email||S.email||'',nome:S.usuarioAtual?.nome||'',papel:papelAtual(),acao,entidade,detalhe:detalhe||'',antes:limpo(antes),depois:limpo(depois)});
+  if(S.auditoria.length>1000)S.auditoria.length=1000;
+  try{LS.set('z_audit',S.auditoria);}catch{}
+}
+async function hashSenha(senha,salt){
+  const txt=salt+'|'+senha;
+  if(window.crypto?.subtle&&window.TextEncoder){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+  let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<txt.length;i++){const c=txt.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 'fallback-'+(h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0');
+}
+function novoSalt(){const a=new Uint8Array(16);if(window.crypto?.getRandomValues)crypto.getRandomValues(a);else for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function definirSenhaUsuario(u,senha){u.salt=novoSalt();u.senhaHash=await hashSenha(senha,u.salt);delete u.senha;}
+function normalizarDados(){
+  S.cfg={...CFG_DEF,...(S.cfg||{}),ret:{...CFG_DEF.ret,...(S.cfg?.ret||{})},feriados:Array.isArray(S.cfg?.feriados)?S.cfg.feriados:[],calRemovidos:Array.isArray(S.cfg?.calRemovidos)?S.cfg.calRemovidos:[],calExtras:Array.isArray(S.cfg?.calExtras)?S.cfg.calExtras:[],facultativoFolga:S.cfg?.facultativoFolga!==false};
+  if(!S.cfg.migracaoPresencaEm)S.cfg.migracaoPresencaEm=hoje();
+  if(!S.cfg.calendarioEm)S.cfg.calendarioEm=hoje();
+  if(!S.motivos||typeof S.motivos!=='object')S.motivos={};
+  (S.funcs||[]).forEach(f=>{f.documento=f.documento||'';f.telefone=f.telefone||'';f.pix=f.pix||'';f.pixNome=f.pixNome||'';f.pixConferido=!!f.pixConferido;f.vinculo=f.vinculo||'diarista';f.passagemDia=num(f.passagemDia);f.regraBonus=f.regraBonus||'';if(!Array.isArray(f.diasSemana)||!f.diasSemana.length)f.diasSemana=f.vinculo==='CLT'?[1,2,3,4,5,6]:[1,2,3,4,5];f.feriadoNormal=!!f.feriadoNormal;});
+  Object.values(S.pagamentos||{}).forEach(pf=>Object.values(pf||{}).forEach(p=>{p.adiantamento=num(p.adiantamento);p.pago=num(p.pago);p.bonus=num(p.bonus);p.bonusMotivo=p.bonusMotivo||'';p.bonusAutorizador=p.bonusAutorizador||'';p.outrosDescontos=num(p.outrosDescontos);p.dataPagamento=p.dataPagamento||'';p.banco=p.banco||'';p.comprovante=p.comprovante||null;p.status=p.status||'Pendente';p.obs=p.obs||'';}));
+  (S.nfs||[]).forEach(n=>{n.prevRec=n.prevRec||n.vencimento||'';n.vencimento=n.vencimento||n.prevRec||'';n.retValor=n.retValor??null;n.statusRecebimento=n.recebida?'recebida':(n.statusRecebimento||'pendente');n.anexo=n.anexo||null;});
+  if(!S.confirmacoes||typeof S.confirmacoes!=='object')S.confirmacoes={};
+  if(!S.fechamentos||typeof S.fechamentos!=='object')S.fechamentos={};
+  if(!Array.isArray(S.auditoria))S.auditoria=[];
+  if(!Array.isArray(S.usuarios))S.usuarios=[];
+}
+// ── Calendário de feriados (nacional + Maranhão + São Luís) ──
+// Datas móveis saem da Páscoa (computus). Fontes no MUDANCAS.md.
+function pascoaISO(ano){
+  const a=ano%19,b=Math.floor(ano/100),c=ano%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;
+  return iso(new Date(ano,mes-1,dia));
+}
+function deslocaISO(dia,n){const d=parseISO(dia);d.setDate(d.getDate()+n);return iso(d);}
+function calendarioBase(ano){
+  const p=pascoaISO(ano),F=(data,nome,ambito)=>({data,nome,tipo:'feriado',ambito}),L=(data,nome,ambito)=>({data,nome,tipo:'facultativo',ambito});
+  return [
+    F(ano+'-01-01','Confraternização Universal','nacional'),
+    L(deslocaISO(p,-48),'Carnaval (segunda-feira)','facultativo'),
+    L(deslocaISO(p,-47),'Carnaval (terça-feira)','facultativo'),
+    L(deslocaISO(p,-46),'Quarta-feira de Cinzas','facultativo'),
+    L(deslocaISO(p,-3),'Quinta-feira Santa','facultativo'),
+    F(deslocaISO(p,-2),'Paixão de Cristo (Sexta-feira Santa)','nacional'),
+    F(ano+'-04-21','Tiradentes','nacional'),
+    F(ano+'-05-01','Dia do Trabalho','nacional'),
+    F(deslocaISO(p,60),'Corpus Christi','estadual (MA)'),
+    F(ano+'-06-29','Dia de São Pedro','municipal (São Luís)'),
+    L(ano+'-06-30','Dia de São Marçal','facultativo'),
+    F(ano+'-07-28','Adesão do Maranhão à Independência','estadual (MA)'),
+    F(ano+'-09-07','Independência do Brasil','nacional'),
+    F(ano+'-09-08','Natividade de Nossa Senhora / Aniversário de São Luís','municipal (São Luís)'),
+    F(ano+'-10-12','Nossa Senhora Aparecida','nacional'),
+    L(ano+'-10-28','Dia do Servidor Público','facultativo'),
+    F(ano+'-11-02','Finados','nacional'),
+    F(ano+'-11-15','Proclamação da República','nacional'),
+    F(ano+'-11-20','Dia Nacional de Zumbi e da Consciência Negra','nacional'),
+    F(ano+'-12-08','Dia de Nossa Senhora da Conceição','municipal (São Luís)'),
+    F(ano+'-12-25','Natal','nacional'),
+  ].sort((x,y)=>x.data.localeCompare(y.data));
+}
+function calendarioAno(ano){
+  const removidos=new Set(S.cfg.calRemovidos||[]);
+  const lista=calendarioBase(ano).filter(e=>!removidos.has(e.data));
+  (S.cfg.calExtras||[]).forEach(e=>{if(e&&e.data&&+e.data.slice(0,4)===ano&&!removidos.has(e.data))lista.push({data:e.data,nome:e.nome||'Data local',tipo:e.tipo==='facultativo'?'facultativo':'feriado',ambito:e.ambito||'local'});});
+  (S.cfg.feriados||[]).forEach(d=>{if(+d.slice(0,4)===ano&&!removidos.has(d)&&!lista.some(e=>e.data===d))lista.push({data:d,nome:'Feriado local',tipo:'feriado',ambito:'local'});});
+  return lista.sort((x,y)=>x.data.localeCompare(y.data));
+}
+function eventoDia(dia){return calendarioAno(+dia.slice(0,4)).find(e=>e.data===dia)||null;}
+function feriado(dia){const e=eventoDia(dia);return !!e&&e.tipo==='feriado';}
+function facultativo(dia){const e=eventoDia(dia);return !!e&&e.tipo==='facultativo';}
+// Antes da ativação do calendário (cfg.calendarioEm) vale a regra antiga,
+// para não mudar valor de ciclo passado. Da ativação em diante, o calendário manda.
+function calendarioVale(dia){return dia>=(S.cfg.calendarioEm||hoje());}
+function diaRegular(dia){
+  const d=parseISO(dia).getDay();
+  if(d<1||d>5)return false;
+  if(!calendarioVale(dia))return !['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25'].includes(dia.slice(5))&&!(S.cfg.feriados||[]).includes(dia);
+  if(feriado(dia))return false;
+  if(facultativo(dia)&&S.cfg.facultativoFolga)return false;
+  return true;
+}
+function diasSemanaDe(f){return (f&&Array.isArray(f.diasSemana)&&f.diasSemana.length)?f.diasSemana:(f&&f.vinculo==='CLT'?[1,2,3,4,5,6]:[1,2,3,4,5]);}
+function diaRegularPessoa(f,dia){
+  if(!calendarioVale(dia))return diaRegular(dia);
+  const d=parseISO(dia).getDay();
+  if(!diasSemanaDe(f).includes(d))return false;
+  if(feriado(dia)&&!(f&&f.feriadoNormal))return false;
+  if(facultativo(dia)&&S.cfg.facultativoFolga)return false;
+  return true;
+}
+function rotuloFolga(f,dia){
+  const e=eventoDia(dia),d=parseISO(dia).getDay();
+  if(e)return e.nome+(e.tipo==='facultativo'?' (ponto facultativo)':' (feriado '+e.ambito+')');
+  if(d===0)return 'Domingo (folga na escala)';
+  if(d===6)return 'Sábado (folga na escala)';
+  return 'Folga na escala';
+}
+function diasCiclo(ano,mes){const c=cicloInfo(ano,mes),r=[];for(let d=new Date(c.ini);d<=c.fim;d.setDate(d.getDate()+1))r.push(iso(d));return r;}
+function semanasCiclo(ano,mes){
+  const dias=diasCiclo(ano,mes),map=new Map();
+  dias.forEach(dia=>{const d=parseISO(dia),seg=new Date(d);seg.setDate(d.getDate()-((d.getDay()+6)%7));const k=iso(seg);if(!map.has(k))map.set(k,[]);map.get(k).push(dia);});
+  return [...map.entries()].map(([inicio,diasSem])=>({inicio,fim:diasSem[diasSem.length-1],dias:diasSem}));
+}
+function getStCiclo(fid,dia,ck){
+  const explicito=S.registros[ck]?.[fid]?.[dia];if(explicito)return explicito;
+  const f=S.funcs.find(x=>x.id===fid);
+  if(f?.presencaDesde&&dia<f.presencaDesde)return '—';
+  if(!diaRegularPessoa(f,dia))return '—';
+  if(dia<(S.cfg.migracaoPresencaEm||hoje()))return 'P';
+  return '?';
+}
+function pendenciasSemana(obra,sem,ck){
+  const limite=hoje();let n=0;
+  S.funcs.filter(f=>f.obra===obra&&f.status!=='Demitido').forEach(f=>sem.dias.forEach(dia=>{if(dia<=limite&&getStCiclo(f.id,dia,ck)==='?')n++;}));
+  return n;
+}
+function confirmacaoSemana(obra,inicio,ck){return S.confirmacoes[ck||chave()]?.[obra]?.[inicio]||null;}
+function confirmarSemana(obra,inicio){
+  if(!exigir(ehDono()||ehLider(),'Só o líder da obra ou o dono confirma a semana.'))return;
+  if(!exigir(podeObra(obra),'Líder só confirma a própria obra.'))return;
+  if(cicloTravado())return negar('Ciclo aprovado/pago está travado.');
+  const sem=semanasCiclo(S.ano,S.mes).find(x=>x.inicio===inicio);if(!sem)return;
+  const pend=pendenciasSemana(obra,sem,chave());
+  if(pend>0)return negar(`Ainda há ${pend} presença(s) a confirmar nesta semana.`);
+  if(!S.confirmacoes[chave()])S.confirmacoes[chave()]={};if(!S.confirmacoes[chave()][obra])S.confirmacoes[chave()][obra]={};
+  const antes=confirmacaoSemana(obra,inicio);
+  S.confirmacoes[chave()][obra][inicio]={por:S.usuarioAtual?.email||S.email||'',nome:S.usuarioAtual?.nome||'',em:new Date().toISOString(),pendentes:0};
+  registrarAuditoria('confirmar_semana','ponto',`${obra} · semana de ${fmtData(inicio)}`,antes,S.confirmacoes[chave()][obra][inicio]);
+  salvar();render();summary();toast('✅ Semana confirmada!');
+}
+function alertasPonto(){
+  const ck=chave(),dias=diasCiclo(S.ano,S.mes),alertas=[],ff=filtrados();
+  const pend=ff.reduce((s,f)=>s+dias.filter(d=>d<=hoje()&&getStCiclo(f.id,d,ck)==='?').length,0);
+  if(pend)alertas.push(`${pend} presença(s) a confirmar até hoje.`);
+  const semConf=[];(S.obra==='Todas'?S.obras:[S.obra]).filter(o=>podeObra(o)).forEach(obra=>semanasCiclo(S.ano,S.mes).forEach(sem=>{if(sem.dias.some(d=>d<=hoje()&&diaRegular(d))&&!confirmacaoSemana(obra,sem.inicio,ck))semConf.push(`${obra} (${fmtData(sem.dias[0])}–${fmtData(sem.fim)})`);}));
+  if(semConf.length)alertas.push('Semanas sem confirmação do líder: '+semConf.join('; ')+'.');
+  const porPessoaDia={};
+  S.funcs.filter(f=>f.status!=='Demitido').forEach(f=>dias.forEach(dia=>{const st=getStCiclo(f.id,dia,ck);if(!['P','M','O'].includes(st))return;const id=(f.documento||f.nome||'').trim().toUpperCase();if(!id)return;const k=id+'|'+dia;(porPessoaDia[k]=porPessoaDia[k]||[]).push(f);}));
+  Object.entries(porPessoaDia).forEach(([k,l])=>{const obras=[...new Set(l.map(f=>f.obra))];if(obras.length>1)alertas.push(`Mesma pessoa presente em duas obras em ${fmtData(k.split('|')[1])}: ${obras.join(' e ')}.`);});
+  ff.forEach(f=>{const c=calcFunc(f,ck);
+    if(c.presRegulares>c.total)alertas.push(`${f.nome}: ${c.presRegulares} presenças em dias regulares, acima dos ${c.total} dias da escala dele no ciclo.`);
+    if(c.diasExcepcionais>0)alertas.push(`${f.nome}: ${c.diasExcepcionais} dia(s) trabalhado(s) fora da escala (fim de semana/feriado/facultativo)${c.extra>0?' · adicional '+fmtBRL(c.extra):''}.`);
+    if(c.semMotivo>0)alertas.push(`${f.nome}: ${c.semMotivo} trabalho(s) excepcional(is) sem motivo registrado.`);
+  });
+  const faltas=ff.reduce((s,f)=>s+calcFunc(f,ck).fa+calcFunc(f,ck).me,0);
+  const cicloAcabou=cicloInfo(S.ano,S.mes).fimISO<hoje();
+  if(ff.length&&faltas===0&&(cicloAcabou||pend===0))alertas.push('Ciclo com 0 faltas: confira se não ficou falta sem lançar.');
+  return alertas;
+}
+function painelPonto(){
+  const alertas=alertasPonto(),obras=(S.obra==='Todas'?S.obras:[S.obra]).filter(o=>podeObra(o));
+  let h=`<div class="alert-panel ${alertas.length?'':'ok'}"><b>${alertas.length?'⚠️ Pendências e alertas do ponto':'✅ Ponto sem pendências até hoje'}</b>${alertas.length?'<br>'+alertas.map(esc).join('<br>'):''}</div>`;
+  h+='<div class="fech-bar"><b>Confirmação semanal do líder</b>';
+  obras.forEach(obra=>semanasCiclo(S.ano,S.mes).forEach(sem=>{
+    if(!sem.dias.some(d=>d<=hoje()))return;
+    const conf=confirmacaoSemana(obra,sem.inicio),pend=pendenciasSemana(obra,sem,chave());
+    h+=`<span>${esc(obra)} ${fmtData(sem.dias[0])}–${fmtData(sem.fim)}: ${conf?`✅ ${esc(conf.nome||conf.por||'confirmado')}`:`⏳ ${pend} a confirmar`} ${!conf&&(ehDono()||ehLider())?`<button class="btn-sm green" onclick="confirmarSemana('${esc(obra).replace(/'/g,"\\'")}','${sem.inicio}')">Confirmar</button>`:''}</span>`;
+  }));
+  return h+'</div>';
+}
+function fechamentoCiclo(ck){return S.fechamentos[ck||chave()]||{status:'aberto',historico:[]};}
+function cicloTravado(ck){return ['aprovado','pago'].includes(fechamentoCiclo(ck).status);}
+function transicaoCiclo(novo){
+  const ck=chave(),atual=fechamentoCiclo(ck),de=atual.status;
+  const regras={aberto:['conferido'],conferido:['aberto','aprovado'],aprovado:['pago','conferido'],pago:['conferido']};
+  if(!(regras[de]||[]).includes(novo))return negar(`Não dá para ir de ${de} para ${novo}.`);
+  if(novo==='aprovado'&&!ehDono())return negar('Só o dono aprova o fechamento.');
+  if(de==='aprovado'&&novo==='conferido'&&!ehDono())return negar('Só o dono reabre ciclo aprovado.');
+  if(de==='pago'&&!ehDono())return negar('Só o dono reabre ciclo pago.');
+  if(['conferido','pago'].includes(novo)&&!ehFinanceiro())return negar('Só financeiro ou dono faz esta etapa.');
+  if(novo==='conferido'&&de==='aberto'){
+    const pend=filtrados().reduce((s,f)=>s+diasCiclo(S.ano,S.mes).filter(d=>d<=hoje()&&getStCiclo(f.id,d,ck)==='?').length,0);
+    if(pend&&!confirm(`Ainda há ${pend} presença(s) a confirmar. Marcar como conferido mesmo assim?`))return;
+  }
+  if(novo==='pago'){
+    const saldo=filtrados().reduce((s,f)=>s+Math.max(0,calcFunc(f,ck).totalLiquido-(getPag(f.id).pago||0)),0);
+    if(saldo>0.009&&!confirm(`Ainda há saldo de ${fmtBRL(saldo)}. Marcar o ciclo como pago mesmo assim?`))return;
+  }
+  const antes=JSON.parse(JSON.stringify(atual));
+  const snapshot=novo==='aprovado'?Object.fromEntries(S.funcs.map(f=>[f.id,calcFunc(f,ck)])):(atual.snapshot||null);
+  S.fechamentos[ck]={...atual,status:novo,snapshot,historico:[...(atual.historico||[]),{de,para:novo,por:S.usuarioAtual?.email||S.email||'',em:new Date().toISOString()}]};
+  registrarAuditoria('status_ciclo','fechamento',`Ciclo ${ck}: ${de} → ${novo}`,antes,S.fechamentos[ck]);
+  salvar();render();summary();toast('✅ Ciclo: '+novo);
+}
+function fechamentoBar(){
+  const f=fechamentoCiclo(),st=f.status,btn=(novo,txt,cls)=>`<button class="btn-sm ${cls||'navy'}" onclick="transicaoCiclo('${novo}')">${txt}</button>`;
+  let botoes='';
+  if(st==='aberto'&&ehFinanceiro())botoes+=btn('conferido','✓ Marcar conferido','blue');
+  if(st==='conferido'){if(ehFinanceiro())botoes+=btn('aberto','↩ Voltar p/ aberto','gray');if(ehDono())botoes+=btn('aprovado','✅ Aprovar fechamento','gold');}
+  if(st==='aprovado'){if(ehFinanceiro())botoes+=btn('pago','💸 Marcar ciclo pago','green');if(ehDono())botoes+=btn('conferido','🔓 Reabrir (dono)','red');}
+  if(st==='pago'&&ehDono())botoes+=btn('conferido','🔓 Reabrir (dono)','red');
+  return `<div class="fech-bar"><b>Fechamento do ciclo:</b><span class="badge ${st==='pago'?'b-green':st==='aprovado'?'b-amber':'b-gray'}">${st}</span>${cicloTravado()?'<span>🔒 edição travada (baixa de pagamento liberada no aprovado)</span>':''}${botoes}<button class="btn-sm navy" onclick="exportarListaPagamentoCSV()">📊 Lista p/ pagamento CSV</button><button class="btn-sm gold" onclick="exportarListaPagamentoPDF()">📄 Lista p/ pagamento PDF</button></div>`;
+}
+function linhasPagamento(){
+  return filtrados().map(f=>{const c=calcFunc(f),p=getPag(f.id);return{obra:f.obra,nome:f.nome,pix:f.pix||'',pixNome:f.pixNome||'',pixConferido:!!f.pixConferido,total:c.totalLiquido,pago:num(p.pago),saldo:Math.max(0,c.totalLiquido-num(p.pago)),status:p.status};}).sort((a,b)=>a.obra.localeCompare(b.obra)||a.nome.localeCompare(b.nome));
+}
+function exportarListaPagamentoCSV(){
+  const linhas=linhasPagamento(),rows=[['Obra','Funcionário','Chave Pix','Recebedor Pix','Pix conferido','Total líquido','Pago','Saldo','Status']];
+  let obraAtual=null,totalObra=0;
+  linhas.forEach(x=>{if(obraAtual&&x.obra!==obraAtual){rows.push(['TOTAL '+obraAtual,'','','','',totalObra.toFixed(2),'','','']);totalObra=0;}obraAtual=x.obra;totalObra+=x.total;rows.push([x.obra,x.nome,x.pix,x.pixNome,x.pixConferido?'Sim':'NÃO',x.total.toFixed(2),x.pago.toFixed(2),x.saldo.toFixed(2),x.status]);});
+  if(obraAtual)rows.push(['TOTAL '+obraAtual,'','','','',totalObra.toFixed(2),'','','']);
+  baixarCSV(`ZENO_ListaPagamento_${chave()}.csv`,rows);
+}
+function exportarListaPagamentoPDF(){
+  const linhas=linhasPagamento();if(!linhas.length){toast('Nada para exportar!');return;}
+  let corpo='';[...new Set(linhas.map(x=>x.obra))].forEach(obra=>{const l=linhas.filter(x=>x.obra===obra),tot=l.reduce((s,x)=>s+x.total,0);
+    corpo+=`<h3>${esc(obra)} — total ${fmtBRL(tot)}</h3><table><thead><tr><th>Funcionário</th><th>Chave Pix</th><th>Recebedor</th><th class="r">Total líquido</th><th class="r">Saldo</th><th>Status</th></tr></thead><tbody>${l.map(x=>`<tr><td class="b">${esc(x.nome)}${x.pixConferido?'':'<br><small style="color:#dc2626">Pix NÃO conferido</small>'}</td><td>${esc(x.pix||'—')}</td><td>${esc(x.pixNome||'—')}</td><td class="r b">${fmtBRL(x.total)}</td><td class="r">${fmtBRL(x.saldo)}</td><td>${esc(x.status)}</td></tr>`).join('')}<tr class="tot"><td colspan="3">TOTAL ${esc(obra)}</td><td class="r">${fmtBRL(tot)}</td><td></td><td></td></tr></tbody></table>`;});
+  abrirPDF('Lista de Pagamento por Obra','Ciclo '+cicloTxt()+' · fechamento '+fechamentoCiclo().status,corpo);
+}
+async function anexoPequeno(file,acceptTxt){
+  if(!file)return null;
+  if(file.size>8*1024*1024){toast('⚠️ Arquivo grande demais (máx. 8 MB)');return undefined;}
+  return await anexoSalvar(file);
+}
+
+// ═══ USUÁRIOS LOCAIS (sem backend: proteção apenas no aparelho) ═══
+function prepararLogin(){
+  const primeiro=!S.usuarios.length;
+  const nome=g('primeiroNomeWrap'),conf=g('primeiroConfWrap'),hint=g('loginHint'),btn=g('btnLogin');
+  if(nome)nome.style.display=primeiro?'flex':'none';
+  if(conf)conf.style.display=primeiro?'flex':'none';
+  if(btn)btn.firstChild.textContent=primeiro?'Criar acesso do dono ':'Entrar ';
+  if(hint)hint.textContent=primeiro?'Primeiro acesso: crie o usuário Dono. Faça isso você mesmo, antes de compartilhar o link. Os dados existentes são preservados.':'Entre com seu usuário individual.';
+}
+async function fazerLoginLocal(){
+  const em=g('inputEmail').value.trim().toLowerCase(),pw=g('inputSenha').value,err=g('loginError');
+  err.style.display='none';
+  if(!S.usuarios.length){
+    const nome=g('inputNome').value.trim(),conf=g('inputSenhaConf').value;
+    if(!nome||!em||pw.length<6){err.textContent='Informe nome, e-mail e uma senha de pelo menos 6 caracteres.';err.style.display='block';return;}
+    if(pw!==conf){err.textContent='As senhas não conferem.';err.style.display='block';return;}
+    const u={id:'u'+Date.now(),nome,email:em,papel:'dono',obras:[],ativo:true,criadoEm:new Date().toISOString()};
+    await definirSenhaUsuario(u,pw);S.usuarios=[u];salvarUsuarios();
+    try{localStorage.removeItem('z_senha');}catch{}
+    S.usuarioAtual=u;registrarAuditoria('primeiro_acesso','usuario','Usuário Dono criado',null,{nome,email:em,papel:'dono'});
+  }else{
+    const u=S.usuarios.find(x=>x.email===em&&x.ativo!==false);
+    if(!u||await hashSenha(pw,u.salt||'')!==u.senhaHash){err.textContent='E-mail ou senha incorretos.';err.style.display='block';return;}
+    S.usuarioAtual=u;
+  }
+  S.papel=S.usuarioAtual.papel;S.email=S.usuarioAtual.email;S.permObras=S.usuarioAtual.obras?.length?S.usuarioAtual.obras:null;
+  try{sessionStorage.setItem('z_session',S.usuarioAtual.id);}catch{}
+  entrarNoApp();
+}
+function restaurarSessaoLocal(){
+  if(NUVEM_CFG)return false;
+  try{const id=sessionStorage.getItem('z_session'),u=S.usuarios.find(x=>x.id===id&&x.ativo!==false);if(!u)return false;S.usuarioAtual=u;S.papel=u.papel;S.email=u.email;S.permObras=u.obras?.length?u.obras:null;entrarNoApp();return true;}catch{return false;}
+}
+function fazerLogoutLocal(){clearInterval(_tmrSession);try{sessionStorage.removeItem('z_session');}catch{}S.usuarioAtual=null;S.papel='consulta';S.permObras=null;g('appScreen').classList.remove('active');g('loginScreen').classList.add('active');g('inputSenha').value='';g('timeoutBar').style.display='none';prepararLogin();}
+function aplicarPermissoesUI(){
+  document.body.classList.toggle('modo-lider',ehLider());
+  document.body.classList.toggle('modo-ponto',ehLider());
+  const sync=g('btnSync');if(sync)sync.style.display=(ehDono()&&sheetsApiKey&&sheetsId)?'inline-flex':'none';
+  if(ehConsulta()){document.querySelectorAll('#appMain input,#appMain select,#appMain textarea').forEach(el=>el.disabled=true);
+    document.querySelectorAll('#appMain button').forEach(b=>{if(!/PDF|CSV|Excel|Ver|Baixar|recibo|🧾|📎/i.test(b.textContent))b.disabled=true;});}
+  if(ehLider()&&S.aba!=='ponto'){S.aba='ponto';}
+}
+function secaoUsuarios(){
+  if(S.nuvemAtiva)return secaoPerfisNuvem();
+  if(!ehDono())return `<div class="config-section"><div class="config-title">👤 Meu acesso</div><div class="config-row"><label>Usuário</label><span>${esc(S.usuarioAtual?.nome||S.email)}</span></div><div class="config-row"><label>Perfil</label><span>${PAPEIS[papelAtual()]}</span></div>${ehLider()?`<div class="config-row"><label>Obras</label><span>${esc((S.permObras||[]).join(', ')||'—')}</span></div>`:''}</div>`;
+  const lista=S.usuarios.map(u=>`<div class="user-row"><div><b>${esc(u.nome)}</b><br><span style="color:var(--muted)">${esc(u.email)} · ${PAPEIS[u.papel]||u.papel}${u.obras?.length?' · '+esc(u.obras.join(', ')):''} · ${u.ativo===false?'inativo':'ativo'}</span></div><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn-sm navy" onclick="editarUsuario('${u.id}')">✏️</button><button class="btn-sm gray" onclick="alternarUsuario('${u.id}')">${u.ativo===false?'Ativar':'Desativar'}</button><button class="btn-sm red" onclick="excluirUsuario('${u.id}')">✕</button></div></div>`).join('');
+  return `<div class="config-section"><div class="config-title">👥 Usuários e permissões</div>
+  <p style="font-size:10px;color:var(--muted);line-height:1.5;margin-bottom:10px">Login individual neste aparelho. Líder só confirma a própria obra; Financeiro confere e lança; Consulta só vê; só o Dono aprova, configura Sheets e reseta.</p>
+  <input type="hidden" id="usrId"/>
+  <div class="form-row"><div class="form-field"><label>Nome</label><input id="usrNome" type="text"/></div><div class="form-field"><label>E-mail</label><input id="usrEmail" type="email"/></div></div>
+  <div class="form-row"><div class="form-field"><label>Perfil</label><select id="usrPapel"><option value="dono">Dono</option><option value="financeiro">Financeiro</option><option value="lider">Líder</option><option value="consulta">Consulta</option></select></div><div class="form-field"><label>Obras do líder (separar por vírgula)</label><input id="usrObras" type="text" placeholder="Ex.: Mikonos"/></div></div>
+  <div class="form-field"><label>Senha (obrigatória ao criar; em branco mantém ao editar)</label><input id="usrSenha" type="password" autocomplete="new-password"/></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-sm gray" onclick="limparUsuario()">Limpar</button><button class="btn-sm gold" onclick="salvarUsuario()">✓ Salvar usuário</button></div>
+  <div style="margin-top:12px">${lista}</div></div>`;
+}
+function limparUsuario(){['usrId','usrNome','usrEmail','usrObras','usrSenha'].forEach(id=>{if(g(id))g(id).value='';});if(g('usrPapel'))g('usrPapel').value='financeiro';}
+function editarUsuario(id){const u=S.usuarios.find(x=>x.id===id);if(!u)return;g('usrId').value=u.id;g('usrNome').value=u.nome;g('usrEmail').value=u.email;g('usrPapel').value=u.papel;g('usrObras').value=(u.obras||[]).join(', ');g('usrSenha').value='';window.scrollTo(0,0);}
+async function salvarUsuario(){
+  if(!exigir(ehDono(),'Só o dono gerencia usuários.'))return;
+  const id=g('usrId').value,nome=g('usrNome').value.trim(),email=g('usrEmail').value.trim().toLowerCase(),papel=g('usrPapel').value,obras=g('usrObras').value.split(',').map(x=>x.trim()).filter(Boolean),senha=g('usrSenha').value;
+  if(!nome||!email)return toast('⚠️ Informe nome e e-mail.');
+  if(papel==='lider'&&!obras.length)return toast('⚠️ Informe a obra do líder.');
+  if(S.usuarios.some(u=>u.email===email&&u.id!==id))return toast('⚠️ Já existe usuário com este e-mail.');
+  let u=id?S.usuarios.find(x=>x.id===id):null;const antes=u?{nome:u.nome,email:u.email,papel:u.papel,obras:u.obras,ativo:u.ativo}:null;
+  if(!u){if(senha.length<6)return toast('⚠️ Senha inicial com pelo menos 6 caracteres.');u={id:'u'+Date.now(),ativo:true,criadoEm:new Date().toISOString()};S.usuarios.push(u);}
+  Object.assign(u,{nome,email,papel,obras});
+  if(senha){if(senha.length<6)return toast('⚠️ Senha com pelo menos 6 caracteres.');await definirSenhaUsuario(u,senha);}
+  if(S.usuarioAtual?.id===u.id){S.usuarioAtual=u;S.papel=u.papel;S.email=u.email;S.permObras=u.obras.length?u.obras:null;}
+  registrarAuditoria(antes?'editar_usuario':'criar_usuario','usuario',`${nome} (${papel})`,antes,{nome,email,papel,obras});
+  salvarUsuarios();salvar();render();summary();toast('✅ Usuário salvo!');
+}
+function alternarUsuario(id){
+  if(!exigir(ehDono()))return;const u=S.usuarios.find(x=>x.id===id);if(!u)return;
+  if(u.id===S.usuarioAtual?.id)return toast('⚠️ Você não pode desativar o próprio acesso.');
+  if(u.papel==='dono'&&u.ativo!==false&&S.usuarios.filter(x=>x.papel==='dono'&&x.ativo!==false).length<=1)return toast('⚠️ Precisa restar um dono ativo.');
+  const antes={ativo:u.ativo};u.ativo=u.ativo===false;registrarAuditoria('alternar_usuario','usuario',u.email,antes,{ativo:u.ativo});salvarUsuarios();render();toast('✅ Acesso atualizado!');
+}
+function excluirUsuario(id){
+  if(!exigir(ehDono()))return;const u=S.usuarios.find(x=>x.id===id);if(!u)return;
+  if(u.id===S.usuarioAtual?.id)return toast('⚠️ Você não pode excluir o próprio acesso.');
+  confirmar(`Excluir o acesso de <strong>${esc(u.nome)}</strong>?`,()=>{S.usuarios=S.usuarios.filter(x=>x.id!==id);registrarAuditoria('excluir_usuario','usuario',u.email,{nome:u.nome,papel:u.papel},null);salvarUsuarios();render();toast('🗑 Acesso excluído.');});
+}
+function secaoAuditoria(){
+  if(ehLider())return '';
+  const itens=(S.auditoria||[]).slice(0,50).map(a=>`<div class="user-row"><div><b>${esc(a.acao)}</b> · ${esc(a.detalhe||a.entidade)}<br><span style="color:var(--muted)">${esc(a.nome||a.usuario||'')} · ${new Date(a.em).toLocaleString('pt-BR')}</span></div></div>`).join('');
+  return `<div class="config-section"><div class="config-title">🧾 Histórico de alterações</div>${itens||'<p style="font-size:11px;color:var(--muted)">Nenhuma alteração registrada ainda.</p>'}</div>`;
+}
+
 // ═══ TIMEOUT DE SESSÃO (30 min) ════════════════════════════════
 let _lastAct=Date.now(),_tmrSession;
 function resetTimeout(){_lastAct=Date.now();document.getElementById('timeoutBar').style.display='none';}
 function checkTimeout(){
-  const diff=Date.now()-_lastAct,limit=(S.papel==='ponto'?720:30)*60*1000,warn=5*60*1000;
+  const diff=Date.now()-_lastAct,limit=(ehLider()?720:30)*60*1000,warn=5*60*1000;
   if(diff>limit){fazerLogout();toast('⏱ Sessão expirada por inatividade.');}
   else if(diff>limit-warn){
     const left=Math.ceil((limit-diff)/60000);
@@ -770,28 +1150,10 @@ document.addEventListener('keydown',resetTimeout);
 document.addEventListener('touchstart',resetTimeout);
 
 // ═══ LOGIN ═════════════════════════════════════════════════════
-function toggleSheetsCfg(){const el=document.getElementById('sheetsCfg');el.style.display=el.style.display==='none'?'block':'none';}
-function fazerLoginLocal(){
-  const em=document.getElementById('inputEmail').value.trim().toLowerCase();
-  const pw=document.getElementById('inputSenha').value;
-  const err=document.getElementById('loginError');
-  if(em!==EMAIL_ADM){err.textContent='E-mail não autorizado.';err.style.display='block';return;}
-  if(pw!==S.senha){err.textContent='Senha incorreta.';err.style.display='block';return;}
-  const ak=document.getElementById('inputApiKey')?.value.trim()||'';
-  const si=document.getElementById('inputSheetId')?.value.trim()||'';
-  if(ak&&si){localStorage.setItem('z_apikey',ak);localStorage.setItem('z_sheetid',si);sheetsApiKey=ak;sheetsId=si;}
-  err.style.display='none';
-  document.getElementById('loginScreen').classList.remove('active');
-  document.getElementById('appScreen').classList.add('active');
-  iniciarApp();
-  if(sheetsApiKey&&sheetsId){document.getElementById('btnSync').style.display='inline-flex';sincronizarSheets();}
-  _tmrSession=setInterval(checkTimeout,30000);
-}
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').classList.contains('active'))fazerLogin();});
-function fazerLogoutLocal(){clearInterval(_tmrSession);document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').classList.add('active');document.getElementById('inputSenha').value='';document.getElementById('timeoutBar').style.display='none';}
 
 // ═══ GOOGLE SHEETS ═════════════════════════════════════════════
 async function sincronizarSheets(){
+  if(!exigir(ehDono(),'Só o dono sincroniza o Google Sheets.'))return;
   if(!sheetsApiKey||!sheetsId){toast('⚠️ Configure API Key e ID da planilha!');return;}
   toast('🔄 Sincronizando...');
   try{
@@ -802,7 +1164,7 @@ async function sincronizarSheets(){
     if(data.values?.length){
       const novos=data.values.filter(r=>r[0]&&r[1]).map(r=>({id:parseInt(r[0])||Date.now(),nome:(r[1]||'').toUpperCase(),funcao:r[2]||'Pedreiro',obra:r[3]||S.obras[0],diaria:parseFloat(r[4])||89.45,salario:parseFloat(r[5])||1789.00,admissao:r[6]||'',status:'Ativo'}));
       novos.forEach(nf=>{const idx=S.funcs.findIndex(f=>f.id===nf.id);if(idx>=0)S.funcs[idx]={...S.funcs[idx],...nf};else S.funcs.push(nf);});
-      salvar();render();summary();
+      registrarAuditoria('sincronizar_sheets','equipe',novos.length+' funcionários sincronizados');salvar();render();summary();
       toast('✅ '+novos.length+' funcionários sincronizados!');
     }else{toast('⚠️ Planilha vazia ou sem aba "Funcionarios".');}
   }catch(e){toast('❌ Erro: '+e.message);}
@@ -810,6 +1172,7 @@ async function sincronizarSheets(){
 
 // ═══ INIT ══════════════════════════════════════════════════════
 function iniciarApp(){
+  aplicarPermissoesUI();
   g('selAno').innerHTML=[2024,2025,2026,2027,2028].map(a=>`<option ${a===S.ano?'selected':''}>${a}</option>`).join('');
   montarSelMes();atualizarSelObra();render();summary();
 }
@@ -820,7 +1183,7 @@ function atualizarSelObra(){
 }
 function mudarPeriodo(){S.mes=+document.getElementById('selMes').value;S.ano=+document.getElementById('selAno').value;render();summary();}
 function filtrarObra(){S.obra=document.getElementById('selObra').value;render();summary();}
-function mudarAba(aba,btn){S.aba=aba;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();summary();window.scrollTo(0,0);}
+function mudarAba(aba,btn){if(ehLider()&&aba!=='ponto')return negar('Líder acessa só o ponto da obra dele.');S.aba=aba;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();summary();window.scrollTo(0,0);}
 
 // ═══ SUMMARY ═══════════════════════════════════════════════════
 function summary(){
@@ -832,36 +1195,60 @@ function summary(){
     return;
   }
   L(1,'Funcionários');L(2,'Faltas');L(3,'Dias Úteis');L(4,'Total a Pagar');
-  const ff=filtrados(),fa=ff.reduce((s,f)=>s+calcFunc(f).fa,0),tot=ff.reduce((s,f)=>s+calcFunc(f).rec,0);
+  const ff=filtrados(),fa=ff.reduce((s,f)=>s+calcFunc(f).fa,0),tot=ff.reduce((s,f)=>s+calcFunc(f).totalLiquido,0);
   g('sumFunc').textContent=ff.length;g('sumFaltas').textContent=fa;g('sumDias').textContent=diasUteis(S.ano,S.mes).length;g('sumTotal').textContent=fmtBRL(tot);
 }
 
 // ═══ RENDER ════════════════════════════════════════════════════
-function render(){const m=document.getElementById('appMain');const map={ponto:renderPonto,folha:renderFolha,pagamentos:renderPagamentos,nf:renderNF,forn:()=>renderLanc('forn'),custos:()=>renderLanc('custos'),acordos:renderAcordos,contratos:renderContratos,boletos:renderBoletos,caixa:renderCaixa,ocorrencias:renderOcorrencias,relatorios:renderRelatorios,equipe:renderEquipe,config:renderConfig};m.innerHTML=(map[S.aba]||renderPonto)();}
+function render(){const m=document.getElementById('appMain');const map={ponto:renderPonto,folha:renderFolha,pagamentos:renderPagamentos,nf:renderNF,forn:()=>renderLanc('forn'),custos:()=>renderLanc('custos'),acordos:renderAcordos,contratos:renderContratos,boletos:renderBoletos,caixa:renderCaixa,ocorrencias:renderOcorrencias,relatorios:renderRelatorios,equipe:renderEquipe,config:renderConfig};m.innerHTML=(map[S.aba]||renderPonto)();aplicarPermissoesUI();}
 
 // ── PONTO ─────────────────────────────────────────────────────
 function renderPonto(){
-  const ff=filtrados(),dias=diasUteis(S.ano,S.mes),dn=['D','S','T','Q','Q','S','S'];
-  const leg=`<div class="legend">${Object.entries(ST_LBL).map(([k,v])=>`<div class="legend-item"><div class="legend-dot ${ST_CLS[k]}">${v}</div>${k==='P'?'Presente':k==='F'?'Falta':k==='M'?'Meio':'Produção'}</div>`).join('')}<span style="font-size:9px;color:var(--muted);margin-left:auto">Toque para alterar</span></div>`;
-  const thD=dias.map((d,i)=>{const dt=parseISO(d),dd=dt.getDate(),mo=(i===0||dd===1)?`<br><span style="color:#fff;font-size:7px;opacity:.9">${MESES[dt.getMonth()].slice(0,3)}</span>`:'';return`<th style="min-width:30px;width:30px;text-align:center;padding:6px 2px">${dd}<br><span style="opacity:.5;font-size:8px">${dn[dt.getDay()]}</span>${mo}</th>`;}).join('');
-  const lns=ff.map(f=>{const c=calcFunc(f);const cells=dias.map(d=>{const s=getSt(f.id,d);return`<td style="padding:3px;text-align:center"><button class="cell-btn ${ST_CLS[s]}" onclick="cicloPonto(${f.id},'${d}')">${ST_LBL[s]}</button></td>`;}).join('');return`<tr><td class="s-col" title="${esc(f.nome)}">${esc(f.nome)}<br><span class="func-tag">${f.funcao}</span></td><td><span class="obra-tag">${esc(f.obra.substring(0,5))}</span></td>${cells}<td style="text-align:center;font-weight:700;color:${c.fa>0?'var(--red)':'var(--green)'}">${c.fa}</td>${S.papel==='ponto'?'':`<td style="font-weight:700;color:var(--gold);white-space:nowrap;font-size:10px">${fmtBRL(c.rec)}</td>`}</tr>`;}).join('');
-  return`${leg}<div class="ponto-wrapper"><table class="ponto-table"><thead><tr><th class="s-col" style="min-width:145px">Funcionário</th><th style="min-width:55px">Obra</th>${thD}<th style="min-width:45px">Faltas</th>${S.papel==='ponto'?'':'<th style="min-width:80px">A Receber</th>'}</tr></thead><tbody>${lns}</tbody></table></div>`;
+  const ff=filtrados(),dias=diasCiclo(S.ano,S.mes),dn=['D','S','T','Q','Q','S','S'];
+  const leg=`<div class="legend">${Object.entries(ST_LBL).map(([k,v])=>`<div class="legend-item"><div class="legend-dot ${ST_CLS[k]}">${v}</div>${k==='?'?'A confirmar':k==='P'?'Presente':k==='F'?'Falta':k==='M'?'Meio':k==='O'?'Produção':'Folga (FDS/feriado)'}</div>`).join('')}<span style="font-size:9px;color:var(--muted);margin-left:auto">Sábado/domingo ficam na escala; toque numa folga só p/ trabalho excepcional (pede o motivo)</span></div>`;
+  const eventos=dias.map(d=>({d,e:eventoDia(d)})).filter(x=>x.e);
+  const faixa=eventos.length?`<div class="cal-strip">📅 <b>Calendário do ciclo:</b> ${eventos.map(x=>`<span class="${x.e.tipo==='feriado'?'fer':'fac'}">${fmtData(x.d).slice(0,5)} ${esc(x.e.nome)}${x.e.tipo==='facultativo'?' (facultativo)':' (feriado '+esc(x.e.ambito)+')'}</span>`).join(' · ')}</div>`:'';
+  const thD=dias.map((d,i)=>{const dt=parseISO(d),dd=dt.getDate(),e=eventoDia(d),fds=dt.getDay()===0||dt.getDay()===6,cls=e?(e.tipo==='feriado'?'th-feriado':'th-facultativo'):(fds?'th-fds':''),mo=(i===0||dd===1)?`<br><span style="color:#fff;font-size:7px;opacity:.9">${MESES[dt.getMonth()].slice(0,3)}</span>`:'',tit=e?`${esc(e.nome)} (${e.tipo==='facultativo'?'ponto facultativo':'feriado '+esc(e.ambito)})`:(fds?(dt.getDay()===6?'Sábado':'Domingo'):'');return`<th class="${cls}" title="${tit}" style="min-width:30px;width:30px;text-align:center;padding:6px 2px">${dd}<br><span style="opacity:.5;font-size:8px">${dn[dt.getDay()]}</span>${e?'<br><span style="font-size:8px">✦</span>':''}${mo}</th>`;}).join('');
+  const lns=ff.map(f=>{const c=calcFunc(f);const cells=dias.map(d=>{const st=getSt(f.id,d),reg=diaRegularPessoa(f,d),e=eventoDia(d),mot=S.motivos?.[chave()]?.[f.id]?.[d]||'',cls=st==='—'?(e?(e.tipo==='feriado'?'st-feriado':'st-facultativo'):'st-folga'):ST_CLS[st],tit=reg?(mot?esc(mot):''):(esc(rotuloFolga(f,d))+(mot?' · Motivo: '+esc(mot):''));return`<td style="padding:3px;text-align:center"><button class="cell-btn ${cls}" title="${tit}" onclick="cicloPonto(${f.id},'${d}')">${ST_LBL[st]||st}</button></td>`;}).join('');return`<tr><td class="s-col" title="${esc(f.nome)}">${esc(f.nome)}<br><span class="func-tag">${esc(f.funcao)} · ${esc(f.vinculo||'diarista')}</span></td><td><span class="obra-tag">${esc(f.obra.substring(0,5))}</span></td>${cells}<td style="text-align:center;font-weight:700;color:${c.fa>0?'var(--red)':'var(--green)'}">${c.fa}</td>${ehLider()?'':`<td style="font-weight:700;color:var(--gold);white-space:nowrap;font-size:10px">${fmtBRL(c.rec)}</td>`}</tr>`;}).join('');
+  return`${painelPonto()}${faixa}${fechamentoBar()}${leg}<div class="ponto-wrapper"><table class="ponto-table"><thead><tr><th class="s-col" style="min-width:145px">Funcionário</th><th style="min-width:55px">Obra</th>${thD}<th style="min-width:45px">Faltas</th>${ehLider()?'':'<th style="min-width:80px">A Receber</th>'}</tr></thead><tbody>${lns}</tbody></table></div>`;
 }
-function cicloPonto(fid,dia){const cur=getSt(fid,dia),next=ST_CICLO[(ST_CICLO.indexOf(cur)+1)%ST_CICLO.length];if(!S.registros[chave()])S.registros[chave()]={};if(!S.registros[chave()][fid])S.registros[chave()][fid]={};S.registros[chave()][fid][dia]=next;salvar();render();summary();}
+function cicloPonto(fid,dia){
+  const f=S.funcs.find(x=>x.id===fid);if(!f)return;
+  if(!exigir(ehDono()||ehFinanceiro()||ehLider(),'Consulta não altera ponto.'))return;
+  if(!exigir(podeObra(f.obra),'Líder só altera a própria obra.'))return;
+  if(cicloTravado())return negar('Ciclo aprovado/pago está travado.');
+  const cur=getSt(fid,dia),reg=diaRegularPessoa(f,dia);
+  const seq=reg?ST_CICLO:['—','P','M','O'];
+  const next=seq[(seq.indexOf(cur)+1)%seq.length];
+  if(!S.registros[chave()])S.registros[chave()]={};if(!S.registros[chave()][fid])S.registros[chave()][fid]={};
+  if(!S.motivos[chave()])S.motivos[chave()]={};if(!S.motivos[chave()][fid])S.motivos[chave()][fid]={};
+  if(!reg&&['P','M','O'].includes(next)){
+    const atual=S.motivos[chave()][fid][dia]||'';
+    const motivo=(prompt(`Trabalho excepcional — ${rotuloFolga(f,dia)} (${fmtData(dia)}).\nInforme o motivo (obrigatório). Esse dia conta e paga a diária como adicional:`,atual)||'').trim();
+    if(!motivo)return negar('Trabalho em folga/feriado precisa de motivo. Nada foi lançado.');
+    S.motivos[chave()][fid][dia]=motivo;
+  }
+  if(next==='—'){delete S.registros[chave()][fid][dia];delete S.motivos[chave()][fid][dia];}
+  else S.registros[chave()][fid][dia]=next;
+  registrarAuditoria('alterar_ponto','ponto',`${f.nome} · ${fmtData(dia)}${!reg&&['P','M','O'].includes(next)?' · excepcional: '+S.motivos[chave()][fid][dia]:''}`,cur,next);
+  salvar();render();summary();
+}
 
 // ── FOLHA ─────────────────────────────────────────────────────
 function renderFolha(){
-  const obras=S.obra==='Todas'?S.obras:[S.obra];let html='';
-  obras.forEach(obra=>{const ff=filtrados().filter(f=>f.obra===obra);if(!ff.length)return;const totO=ff.reduce((s,f)=>s+calcFunc(f).rec,0);const lns=ff.map(f=>{const c=calcFunc(f),p=getPag(f.id),sd=Math.max(0,c.rec-(p.adiantamento||0)-(p.pago||0));return`<tr><td style="font-weight:600">${f.nome}<br><span style="font-size:9px;color:var(--muted)">${f.funcao}</span></td><td>${fmtBRL(f.salario)}</td><td style="text-align:center">${c.total}</td><td style="text-align:center" class="${c.fa>0?'vr':'vg'}">${c.fa}</td><td class="vr">${c.dF>0?'-'+fmtBRL(c.dF):'—'}</td><td class="vgold">${fmtBRL(c.rec)}</td><td class="va">${p.adiantamento>0?fmtBRL(p.adiantamento):'—'}</td><td style="font-weight:700;color:${sd<=0?'var(--green)':'var(--red)'}">${fmtBRL(sd)}</td><td><span class="pag-badge ${PAG_CLS[p.status]}">${PAG_ICO[p.status]} ${p.status}</span></td><td><button class="btn-sm purple" style="padding:4px 8px;font-size:9px" onclick="gerarRecibo(${f.id})">🧾</button></td></tr>`;}).join('');html+=`<div class="obra-section"><div class="obra-header"><span>🏗 ${obra}</span><span>${fmtBRL(totO)}</span></div><div class="folha-scroll"><table class="folha-table"><thead><tr><th>Funcionário</th><th>Sal.Bruto</th><th>Dias</th><th>Faltas</th><th>Desconto</th><th>A Receber</th><th>Adiant.</th><th>Saldo</th><th>Status</th><th>Recibo</th></tr></thead><tbody>${lns}</tbody></table></div></div>`;});
-  const tot=filtrados().reduce((s,f)=>s+calcFunc(f).rec,0),totAd=filtrados().reduce((s,f)=>s+(getPag(f.id).adiantamento||0),0),totSd=filtrados().reduce((s,f)=>s+Math.max(0,calcFunc(f).rec-(getPag(f.id).adiantamento||0)-(getPag(f.id).pago||0)),0);
-  html+=`<div class="mini-cards" style="margin-top:8px"><div class="mini-card navy"><div class="mc-label">Total a Pagar</div><div class="mc-val gold">${fmtBRL(tot)}</div></div><div class="mini-card"><div class="mc-label">Total Adiantado</div><div class="mc-val amber">${fmtBRL(totAd)}</div></div><div class="mini-card"><div class="mc-label">Saldo Restante</div><div class="mc-val red">${fmtBRL(totSd)}</div></div></div>`;
+  const obras=S.obra==='Todas'?S.obras:[S.obra];let html=fechamentoBar();
+  obras.forEach(obra=>{const ff=filtrados().filter(f=>f.obra===obra);if(!ff.length)return;const totO=ff.reduce((s,f)=>s+calcFunc(f).totalLiquido,0);
+    const lns=ff.map(f=>{const c=calcFunc(f),p=getPag(f.id),sd=c.saldo;return`<tr><td style="font-weight:600">${esc(f.nome)}<br><span style="font-size:9px;color:var(--muted)">${esc(f.funcao)} · ${esc(f.vinculo||'diarista')}</span>${f.pixConferido?'':'<br><span class="pix-alert">Pix não conferido</span>'}</td><td>${fmtBRL(f.salario)}</td><td style="text-align:center">${c.total}</td><td style="text-align:center" class="${c.fa>0?'vr':'vg'}">${c.fa}${c.pendentes?`<br><small style="color:#92400e">${c.pendentes} a conf.</small>`:''}</td><td class="vr">${(c.dF+c.dM)>0?'-'+fmtBRL(c.dF+c.dM):'—'}</td><td>${c.extra>0?fmtBRL(c.extra)+`<br><small>${c.diasExcepcionais} dia(s) fora da escala</small>`:'—'}</td><td>${c.passagem>0?fmtBRL(c.passagem):'—'}</td><td>${c.bonus>0?fmtBRL(c.bonus):'—'}</td><td class="vr">${c.outrosDescontos>0?'-'+fmtBRL(c.outrosDescontos):'—'}</td><td>${fmtBRL(c.rec)}</td><td class="va">${c.adiantamento>0?'-'+fmtBRL(c.adiantamento):'—'}</td><td class="vgold">${fmtBRL(c.totalLiquido)}</td><td style="font-weight:700;color:${sd<=0?'var(--green)':'var(--red)'}">${fmtBRL(sd)}</td><td><span class="pag-badge ${PAG_CLS[p.status]}">${PAG_ICO[p.status]} ${p.status}</span></td><td><button class="btn-sm purple" style="padding:4px 8px;font-size:9px" onclick="gerarRecibo(${f.id})">🧾</button></td></tr>`;}).join('');
+    html+=`<div class="obra-section"><div class="obra-header"><span>🏗 ${esc(obra)}</span><span>${fmtBRL(totO)}</span></div><div class="folha-scroll"><table class="folha-table" style="min-width:1060px"><thead><tr><th>Funcionário</th><th>Salário</th><th>Dias reg.</th><th>Faltas</th><th>Desc. faltas</th><th>Extra FDS/feriado</th><th>Passagem</th><th>Bônus</th><th>Outros desc.</th><th>Subtotal</th><th>Adiant.</th><th>Total líquido</th><th>Saldo</th><th>Status</th><th>Recibo</th></tr></thead><tbody>${lns}</tbody></table></div></div>`;});
+  const ff=filtrados(),tot=ff.reduce((s,f)=>s+calcFunc(f).totalLiquido,0),totAd=ff.reduce((s,f)=>s+calcFunc(f).adiantamento,0),totSd=ff.reduce((s,f)=>s+calcFunc(f).saldo,0);
+  html+=`<div class="mini-cards" style="margin-top:8px"><div class="mini-card navy"><div class="mc-label">Total líquido</div><div class="mc-val gold">${fmtBRL(tot)}</div></div><div class="mini-card"><div class="mc-label">Adiantamentos</div><div class="mc-val amber">${fmtBRL(totAd)}</div></div><div class="mini-card"><div class="mc-label">Saldo restante</div><div class="mc-val red">${fmtBRL(totSd)}</div></div></div>`;
   return html;
 }
 
 // ── RECIBO PDF INDIVIDUAL ─────────────────────────────────────
 function gerarRecibo(fid){
   const f=S.funcs.find(x=>x.id===fid);if(!f)return;
-  const c=calcFunc(f),p=getPag(f.id),saldo=Math.max(0,c.rec-(p.adiantamento||0)-(p.pago||0));
+  const c=calcFunc(f),p=getPag(f.id),saldo=c.saldo;
   const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Recibo ${f.nome}</title>
   <style>body{font-family:Arial,sans-serif;font-size:10px;margin:20px;color:#0f172a}.logo{font-size:22px;font-weight:900;color:#060642;letter-spacing:3px}.sub{font-size:8px;color:#888;letter-spacing:1px}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #D4A249;padding-bottom:10px;margin-bottom:14px}.title{font-size:14px;font-weight:700;color:#060642;text-align:center;margin-bottom:4px}.period{font-size:10px;color:#888;text-align:center;margin-bottom:14px}.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;background:#f8fafc;padding:12px;border-radius:6px}.info-item label{font-size:8px;font-weight:700;color:#888;text-transform:uppercase;display:block}.info-item span{font-size:11px;font-weight:600;color:#060642}.table{width:100%;border-collapse:collapse;margin-bottom:14px}th{background:#1C245C;color:#D4A249;padding:6px 8px;text-align:left;font-size:9px}td{padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:9px}tr:nth-child(even) td{background:#f9fafb}.total-box{display:flex;justify-content:space-between;background:#060642;color:#fff;padding:10px 14px;border-radius:6px;margin-bottom:16px}.tl{font-size:9px;color:rgba(255,255,255,.5);font-weight:600;text-transform:uppercase}.tv{font-size:16px;font-weight:900;color:#D4A249}.assinatura{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:30px}.ass-line{border-top:1px solid #333;padding-top:6px;text-align:center;font-size:9px;color:#666}</style>
   </head><body>
@@ -875,10 +1262,14 @@ function gerarRecibo(fid){
     <div class="info-item"><label>Admissão</label><span>${f.admissao||'—'}</span></div>
   </div>
   <table class="table"><thead><tr><th>Descrição</th><th>Valor</th></tr></thead><tbody>
-    <tr><td>Salário Bruto (${c.total} dias úteis)</td><td>${fmtBRL(f.salario)}</td></tr>
+    <tr><td>Salário Bruto (${c.total} dias da escala)</td><td>${fmtBRL(f.salario)}</td></tr>
     ${c.fa>0?`<tr><td>Desconto Faltas (${c.fa}x ${fmtBRL(f.diaria)})</td><td style="color:#dc2626">- ${fmtBRL(c.dF)}</td></tr>`:''}
+    ${c.extra>0?`<tr><td>Adicional trabalho excepcional (${c.diasExcepcionais} dia(s) fora da escala x ${fmtBRL(f.diaria)})</td><td>+ ${fmtBRL(c.extra)}</td></tr>`:''}
     ${c.me>0?`<tr><td>Desconto Meio Período (${c.me}x)</td><td style="color:#d97706">- ${fmtBRL(c.dM)}</td></tr>`:''}
-    <tr style="background:#f0f2f8"><td style="font-weight:700">TOTAL A RECEBER</td><td style="font-weight:700;color:#D4A249">${fmtBRL(c.rec)}</td></tr>
+    ${c.passagem>0?`<tr><td>Passagem (${c.presencas} dia(s) × ${fmtBRL(f.passagemDia)})</td><td>+ ${fmtBRL(c.passagem)}</td></tr>`:''}
+    ${c.bonus>0?`<tr><td>Bônus${p.bonusMotivo?' — '+esc(p.bonusMotivo):''}</td><td>+ ${fmtBRL(c.bonus)}</td></tr>`:''}
+    ${c.outrosDescontos>0?`<tr><td>Outros descontos</td><td style="color:#dc2626">- ${fmtBRL(c.outrosDescontos)}</td></tr>`:''}
+    <tr style="background:#f0f2f8"><td style="font-weight:700">TOTAL LÍQUIDO</td><td style="font-weight:700;color:#D4A249">${fmtBRL(c.totalLiquido)}</td></tr>
     ${p.adiantamento>0?`<tr><td>Adiantamento / Vale</td><td style="color:#d97706">- ${fmtBRL(p.adiantamento)}</td></tr>`:''}
     ${p.pago>0?`<tr><td>Valor já pago</td><td style="color:#d97706">- ${fmtBRL(p.pago)}</td></tr>`:''}
   </tbody></table>
@@ -897,30 +1288,68 @@ function gerarRecibo(fid){
 function renderPagamentos(){
   const ff=filtrados(),obras=S.obra==='Todas'?S.obras:[S.obra];
   const pend=ff.filter(f=>getPag(f.id).status==='Pendente').length,parc=ff.filter(f=>getPag(f.id).status==='Parcial').length,pago=ff.filter(f=>getPag(f.id).status==='Pago').length;
-  let html=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px"><h2 style="font-size:15px;font-weight:700;color:var(--navy)">Pagamentos — ciclo ${cicloTxt()}</h2><button class="btn-sm gold" onclick="exportarRelatorioPDF()">📄 PDF</button></div>
+  const travado=cicloTravado(),soBaixa=fechamentoCiclo().status==='aprovado';
+  let html=fechamentoBar()+`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px"><h2 style="font-size:15px;font-weight:700;color:var(--navy)">Pagamentos — ciclo ${cicloTxt()}</h2></div>
   <div class="mini-cards" style="margin-bottom:16px">
     <div class="mini-card" style="border-left:3px solid var(--red)"><div class="mc-label">🔴 Pendente</div><div class="mc-val red">${pend}</div></div>
     <div class="mini-card" style="border-left:3px solid var(--amber)"><div class="mc-label">🟡 Parcial</div><div class="mc-val amber">${parc}</div></div>
     <div class="mini-card" style="border-left:3px solid var(--green)"><div class="mc-label">🟢 Pago</div><div class="mc-val green">${pago}</div></div>
   </div>`;
   obras.forEach(obra=>{const funcs=ff.filter(f=>f.obra===obra);if(!funcs.length)return;
-    const items=funcs.map(f=>{const c=calcFunc(f),p=getPag(f.id),sd=Math.max(0,c.rec-(p.adiantamento||0)-(p.pago||0));return`<div class="pag-item">
-      <div class="pag-nome">${f.nome} <span class="pag-badge ${PAG_CLS[p.status]}">${PAG_ICO[p.status]} ${p.status}</span></div>
-      <div class="pag-meta">${f.funcao} · A receber: <strong>${fmtBRL(c.rec)}</strong></div>
+    const items=funcs.map(f=>{const c=calcFunc(f),p=getPag(f.id),sd=c.saldo,dis=travado&&!soBaixa?'disabled':'',disFolha=travado?'disabled':'';
+      return`<div class="pag-item">
+      <div class="pag-nome">${esc(f.nome)} <span class="pag-badge ${PAG_CLS[p.status]}">${PAG_ICO[p.status]} ${p.status}</span>${f.pixConferido?'':' <span class="pix-alert">⚠️ Pix não conferido — pagamento bloqueado</span>'}</div>
+      <div class="pag-meta">${esc(f.funcao)} · Pix: <strong>${esc(f.pix||'não cadastrado')}</strong>${f.pixNome?' · '+esc(f.pixNome):''}<br>Salário ${fmtBRL(f.salario)} − faltas ${fmtBRL(c.dF+c.dM)} + passagem ${fmtBRL(c.passagem)} + bônus ${fmtBRL(c.bonus)} − outros ${fmtBRL(c.outrosDescontos)} − adiant. ${fmtBRL(c.adiantamento)} = <strong>${fmtBRL(c.totalLiquido)}</strong></div>
       <div class="pag-cols">
-        <div class="pag-col"><div class="pag-col-label">Adiantamento</div><input class="pag-input" type="number" value="${p.adiantamento||0}" min="0" step="10" onchange="atualizarPag(${f.id},'adiantamento',+this.value)"/></div>
-        <div class="pag-col"><div class="pag-col-label">Pago</div><input class="pag-input" type="number" value="${p.pago||0}" min="0" step="10" onchange="atualizarPag(${f.id},'pago',+this.value)"/></div>
+        <div class="pag-col"><div class="pag-col-label">Bônus</div><input class="pag-input" type="number" value="${p.bonus||0}" min="0" step="10" ${disFolha} onchange="atualizarPag(${f.id},'bonus',+this.value)"/></div>
+        <div class="pag-col"><div class="pag-col-label">Outros descontos</div><input class="pag-input" type="number" value="${p.outrosDescontos||0}" min="0" step="10" ${disFolha} onchange="atualizarPag(${f.id},'outrosDescontos',+this.value)"/></div>
+        <div class="pag-col"><div class="pag-col-label">Adiantamento</div><input class="pag-input" type="number" value="${p.adiantamento||0}" min="0" step="10" ${disFolha} onchange="atualizarPag(${f.id},'adiantamento',+this.value)"/></div>
+        <div class="pag-col"><div class="pag-col-label">Pago (baixa)</div><input class="pag-input" type="number" value="${p.pago||0}" min="0" step="10" ${dis} onchange="atualizarPag(${f.id},'pago',+this.value)"/></div>
         <div class="pag-col"><div class="pag-col-label">Saldo</div><div class="pag-saldo ${sd<=0?'saldo-ok':'saldo-pend'}">${fmtBRL(sd)}</div></div>
-        <div class="pag-col"><div class="pag-col-label">Status</div><select class="pag-select ${PAG_CLS[p.status]}" onchange="atualizarPag(${f.id},'status',this.value)">${PAG_ST.map(s=>`<option value="${s}" ${s===p.status?'selected':''}>${PAG_ICO[s]} ${s}</option>`).join('')}</select></div>
+        <div class="pag-col"><div class="pag-col-label">Status</div><select class="pag-select ${PAG_CLS[p.status]}" ${dis} onchange="atualizarPag(${f.id},'status',this.value)">${PAG_ST.map(x=>`<option value="${x}" ${x===p.status?'selected':''}>${PAG_ICO[x]} ${x}</option>`).join('')}</select></div>
       </div>
-      <textarea class="pag-obs" placeholder="Observação: ex. PIX enviado, pago em dinheiro..." onchange="atualizarPag(${f.id},'obs',this.value)">${p.obs||''}</textarea>
+      <div class="form-row" style="margin-top:8px">
+        <div class="form-field"><label>Motivo do bônus</label><input type="text" value="${esc(p.bonusMotivo||'')}" ${disFolha} onchange="atualizarPag(${f.id},'bonusMotivo',this.value)"/></div>
+        <div class="form-field"><label>Quem autorizou o bônus</label><input type="text" value="${esc(p.bonusAutorizador||'')}" ${disFolha} onchange="atualizarPag(${f.id},'bonusAutorizador',this.value)"/></div>
+      </div>
+      <div class="form-row" style="margin-top:8px">
+        <div class="form-field"><label>Data do pagamento</label><input type="date" value="${p.dataPagamento||''}" ${dis} onchange="atualizarPag(${f.id},'dataPagamento',this.value)"/></div>
+        <div class="form-field"><label>Banco de origem</label><input type="text" value="${esc(p.banco||'')}" placeholder="Ex.: C6" ${dis} onchange="atualizarPag(${f.id},'banco',this.value)"/></div>
+      </div>
+      <div class="form-field" style="margin-top:8px"><label>Comprovante (foto/PDF, máx. 8 MB)</label><input type="file" accept="image/*,application/pdf" ${dis} onchange="anexarComprovantePag(${f.id},this)"/>${p.comprovante?`<div style="font-size:10px;margin-top:4px">📎 ${esc(p.comprovante.nome)} <button class="btn-sm navy" style="padding:3px 8px" onclick="verComprovantePag(${f.id})">Ver</button></div>`:''}</div>
+      <textarea class="pag-obs" placeholder="Observação" ${dis} onchange="atualizarPag(${f.id},'obs',this.value)">${esc(p.obs||'')}</textarea>
     </div>`;}).join('');
-    const totO=funcs.reduce((s,f)=>s+calcFunc(f).rec,0),adO=funcs.reduce((s,f)=>s+(getPag(f.id).adiantamento||0),0),sdO=funcs.reduce((s,f)=>s+Math.max(0,calcFunc(f).rec-(getPag(f.id).adiantamento||0)-(getPag(f.id).pago||0)),0);
-    html+=`<div class="obra-section" style="margin-bottom:16px"><div class="obra-header"><span>🏗 ${obra}</span><span style="font-size:10px;display:flex;gap:10px"><span>${fmtBRL(totO)}</span><span style="color:#fde68a">Ad:${fmtBRL(adO)}</span><span style="color:#fca5a5">Sd:${fmtBRL(sdO)}</span></span></div>${items}</div>`;
+    const totO=funcs.reduce((s,f)=>s+calcFunc(f).totalLiquido,0),sdO=funcs.reduce((s,f)=>s+calcFunc(f).saldo,0);
+    html+=`<div class="obra-section" style="margin-bottom:16px"><div class="obra-header"><span>🏗 ${esc(obra)}</span><span style="font-size:10px;display:flex;gap:10px"><span>Total ${fmtBRL(totO)}</span><span style="color:#fca5a5">Saldo ${fmtBRL(sdO)}</span></span></div>${items}</div>`;
   });
   return html;
 }
-function atualizarPag(fid,campo,valor){const p=getPag(fid);p[campo]=valor;const f=S.funcs.find(x=>x.id===fid);if(f&&campo!=='status'&&campo!=='obs'){const c=calcFunc(f),tot=(p.adiantamento||0)+(p.pago||0);p.status=tot<=0?'Pendente':tot>=c.rec?'Pago':'Parcial';}setPag(fid,p);if(f)syncFolhaCaixa(f.obra);salvar();render();summary();}
+function atualizarPag(fid,campo,valor){
+  if(!exigir(ehFinanceiro(),'Só financeiro ou dono altera pagamentos.')){render();return;}
+  const f=S.funcs.find(x=>x.id===fid);if(!f)return;
+  const st=fechamentoCiclo().status,baixa=['pago','status','dataPagamento','banco','comprovante','obs'].includes(campo);
+  if(st==='pago')return negar('Ciclo pago está travado. Reabra como dono para corrigir.');
+  if(st==='aprovado'&&!baixa)return negar('Ciclo aprovado: só a baixa do pagamento pode ser lançada.');
+  const antes=getPag(fid),p={...antes};p[campo]=valor;
+  if((campo==='pago'&&num(valor)>0||campo==='status'&&valor==='Pago')&&!f.pixConferido){toast('⛔ Pix não conferido: confira o recebedor no cadastro antes de pagar.');render();return;}
+  if(campo==='bonus'&&num(valor)>0&&!(p.bonusMotivo||'').trim())toast('⚠️ Informe também o motivo e quem autorizou o bônus.');
+  const c=calcFunc(f);
+  if(!['status','obs','bonusMotivo','bonusAutorizador','dataPagamento','banco','comprovante'].includes(campo)){
+    const cc=calcFunc({...f},chave()); // recalcula com pagamento ainda antigo p/ status abaixo usando p
+    const total=Math.max(0,num(f.salario)-cc.dF-cc.dM+cc.passagem+num(p.bonus)-num(p.outrosDescontos)-num(p.adiantamento));
+    p.status=num(p.pago)<=0?'Pendente':num(p.pago)>=total?'Pago':'Parcial';
+    if(num(p.pago)>0&&p.status==='Pago'&&!p.dataPagamento)p.dataPagamento=hoje();
+  }
+  setPag(fid,p);syncFolhaCaixa(f.obra);
+  registrarAuditoria('alterar_pagamento','folha',`${f.nome} · ${campo}`,antes,p);
+  salvar();render();summary();
+}
+async function anexarComprovantePag(fid,inp){
+  const file=inp.files?.[0];if(!file)return;
+  const meta=await anexoPequeno(file);if(meta===undefined){inp.value='';return;}if(!meta)return;
+  atualizarPag(fid,'comprovante',meta);
+}
+function verComprovantePag(fid){const p=getPag(fid);if(p.comprovante)verAnexo(p.comprovante);}
 
 // ── OCORRÊNCIAS ───────────────────────────────────────────────
 function renderOcorrencias(){
@@ -940,8 +1369,8 @@ function renderOcorrencias(){
 }
 function abrirModalOc(fid,nome){S.ocFuncSel=fid;document.getElementById('modalOcTitle').textContent='Ocorrência — '+nome.split(' ')[0];document.getElementById('ocData').value=new Date().toISOString().split('T')[0];document.getElementById('ocDesc').value='';document.getElementById('modalOc').style.display='flex';}
 function fecharModalOc(){document.getElementById('modalOc').style.display='none';S.ocFuncSel=null;}
-function salvarOcorrencia(){if(!S.ocFuncSel){toast('⚠️ Erro!');return;}const tipo=document.getElementById('ocTipo').value,desc=document.getElementById('ocDesc').value.trim(),data=document.getElementById('ocData').value;if(!desc){toast('⚠️ Descreva o que aconteceu!');return;}if(!S.ocorrencias)S.ocorrencias={};if(!S.ocorrencias[S.ocFuncSel])S.ocorrencias[S.ocFuncSel]=[];S.ocorrencias[S.ocFuncSel].push({id:Date.now(),tipo,desc,data});salvar();fecharModalOc();render();toast('⚠️ Ocorrência registrada!');}
-function removerOc(fid,idx){if(!S.ocorrencias?.[fid])return;S.ocorrencias[fid].splice(idx,1);if(!S.ocorrencias[fid].length)delete S.ocorrencias[fid];salvar();render();toast('🗑 Removida.');}
+function salvarOcorrencia(){const _f=S.funcs.find(x=>x.id===S.ocFuncSel);if(!exigir(ehFinanceiro()||(ehLider()&&_f&&podeObra(_f.obra)),'Seu perfil não lança ocorrência aqui.'))return;if(!S.ocFuncSel){toast('⚠️ Erro!');return;}const tipo=document.getElementById('ocTipo').value,desc=document.getElementById('ocDesc').value.trim(),data=document.getElementById('ocData').value;if(!desc){toast('⚠️ Descreva o que aconteceu!');return;}if(!S.ocorrencias)S.ocorrencias={};if(!S.ocorrencias[S.ocFuncSel])S.ocorrencias[S.ocFuncSel]=[];S.ocorrencias[S.ocFuncSel].push({id:Date.now(),tipo,desc,data});salvar();fecharModalOc();render();toast('⚠️ Ocorrência registrada!');}
+function removerOc(fid,idx){if(!exigir(ehFinanceiro()))return;if(!S.ocorrencias?.[fid])return;S.ocorrencias[fid].splice(idx,1);if(!S.ocorrencias[fid].length)delete S.ocorrencias[fid];salvar();render();toast('🗑 Removida.');}
 
 // ── RELATÓRIOS / GRÁFICOS ─────────────────────────────────────
 function renderRelatorios(){
@@ -1011,7 +1440,7 @@ function renderRelatorios(){
 // ── EQUIPE ────────────────────────────────────────────────────
 function renderEquipe(){
   const ativos=S.funcs.filter(f=>f.status==='Ativo').length,afastados=S.funcs.filter(f=>f.status==='Afastado').length,demitidos=S.funcs.filter(f=>f.status==='Demitido').length;
-  let html=`<div class="equipe-top"><h2>Equipe (${S.funcs.length})</h2><button class="btn-sm gold" onclick="abrirNovoFunc()">+ Adicionar</button></div>
+  let html=`<div class="equipe-top"><h2>Equipe (${S.funcs.length})</h2>${ehFinanceiro()?'<button class="btn-sm gold" onclick="abrirNovoFunc()">+ Adicionar</button>':''}</div>
   <div class="mini-cards" style="margin-bottom:16px">
     <div class="mini-card" style="border-left:3px solid var(--green)"><div class="mc-label">✅ Ativos</div><div class="mc-val green">${ativos}</div></div>
     <div class="mini-card" style="border-left:3px solid var(--amber)"><div class="mc-label">⚠️ Afastados</div><div class="mc-val amber">${afastados}</div></div>
@@ -1019,7 +1448,7 @@ function renderEquipe(){
   </div>`;
   S.obras.forEach(obra=>{
     const ff=S.funcs.filter(f=>f.obra===obra);if(!ff.length)return;
-    const items=ff.map(f=>`<div class="func-item"><div class="func-avatar">${f.nome[0]}</div><div class="func-info"><div class="func-name">${f.nome}<span class="func-status fs-${f.status||'Ativo'}">${f.status||'Ativo'}</span></div><div class="func-meta">${f.funcao} · ${f.obra}${f.admissao?' · Adm: '+f.admissao:''} · Diária ${fmtBRL(f.diaria)}</div></div><div class="func-salary"><div class="gross">${fmtBRL(f.salario)}</div><div class="daily">bruto/mês</div></div><div class="func-actions"><button class="btn-sm navy" onclick="abrirEditarFunc(${f.id})">✏️</button><button class="btn-sm red" onclick="pedirRemocao(${f.id},'${f.nome.replace(/'/g,"\\'")}')">✕</button></div></div>`).join('');
+    const items=ff.map(f=>`<div class="func-item"><div class="func-avatar">${f.nome[0]}</div><div class="func-info"><div class="func-name">${f.nome}<span class="func-status fs-${f.status||'Ativo'}">${f.status||'Ativo'}</span></div><div class="func-meta">${esc(f.funcao)} · ${esc(f.obra)} · ${esc(f.vinculo||'diarista')}${f.admissao?' · Adm: '+f.admissao:''} · Diária ${fmtBRL(f.diaria)}${f.pixConferido?' · Pix ✓':' · <span class="pix-alert">Pix não conferido</span>'}</div></div><div class="func-salary"><div class="gross">${fmtBRL(f.salario)}</div><div class="daily">bruto/mês</div></div>${ehFinanceiro()?`<div class="func-actions"><button class="btn-sm navy" onclick="abrirEditarFunc(${f.id})">✏️</button><button class="btn-sm red" onclick="pedirRemocao(${f.id},'${f.nome.replace(/'/g,"\\'")}')">✕</button></div>`:''}</div>`).join('');
     html+=`<div class="func-group"><div class="func-group-header">🏗 ${obra} — ${ff.length} func.</div>${items}</div>`;
   });
   return html;
@@ -1027,13 +1456,33 @@ function renderEquipe(){
 
 // ── CONFIG ────────────────────────────────────────────────────
 function renderConfig(){
-  const oI=S.obras.map((o,i)=>`<div class="obra-item"><span>${o}</span><button class="btn-sm red" onclick="removerObra(${i})" style="padding:4px 8px;font-size:10px">✕</button></div>`).join('');
-  return`<div class="config-section"><div class="config-title">🏗 Obras / Canteiros</div><div class="obra-list">${oI}</div><div class="add-obra-row"><input id="inputNovaObra" type="text" placeholder="Nome da nova obra"/><button class="btn-sm gold" onclick="adicionarObra()">+ Adicionar</button></div></div>
-  <div class="config-section"><div class="config-title">🔐 Alterar Senha</div><div class="senha-form"><input id="senhaAtual" type="password" placeholder="Senha atual"/><input id="senhaNova1" type="password" placeholder="Nova senha"/><input id="senhaNova2" type="password" placeholder="Confirmar nova senha"/><button class="btn-sm gold" onclick="alterarSenha()" style="align-self:flex-end">✓ Alterar</button></div></div>
-  <div class="config-section"><div class="config-title">🔗 Google Sheets</div><div class="senha-form"><input id="cfgApiKey" type="password" placeholder="API Key do Google" value="${sheetsApiKey}"/><input id="cfgSheetId" type="text" placeholder="ID da Planilha" value="${sheetsId}"/><button class="btn-sm blue" onclick="salvarCfgSheets()" style="align-self:flex-end">💾 Salvar Configuração</button></div><p style="font-size:10px;color:var(--muted);margin-top:8px">Aba da planilha: <strong>Funcionarios</strong> | Colunas: id · nome · funcao · obra · diaria · salario · admissao</p></div>
-  ${cfgExtra()}<div class="config-section"><div class="config-title">ℹ️ Informações</div><div class="config-row"><label>Funcionários</label><span>${S.funcs.length}</span></div><div class="config-row"><label>Obras</label><span>${S.obras.length}</span></div><div class="config-row"><label>Timeout de sessão</label><span>30 minutos</span></div><div class="config-row"><label>Dados</label><span>Salvos neste aparelho (faça backup)</span></div><div style="margin-top:14px"><button class="btn-sm red" onclick="pedirResetDados()">🗑 Resetar todos os dados</button></div></div>`;
+  const oI=S.obras.map((o,i)=>`<div class="obra-item"><span>${esc(o)}</span>${ehDono()?`<button class="btn-sm red" onclick="removerObra(${i})" style="padding:4px 8px;font-size:10px">✕</button>`:''}</div>`).join('');
+  const obrasSec=ehFinanceiro()?`<div class="config-section"><div class="config-title">🏗 Obras / Canteiros</div><div class="obra-list">${oI}</div>${ehDono()?'<div class="add-obra-row"><input id="inputNovaObra" type="text" placeholder="Nome da nova obra"/><button class="btn-sm gold" onclick="adicionarObra()">+ Adicionar</button></div>':''}</div>`:'';
+  const senhaSec=`<div class="config-section"><div class="config-title">🔐 Alterar minha senha</div><div class="senha-form"><input id="senhaAtual" type="password" placeholder="Senha atual" ${S.nuvemAtiva?'style="display:none"':''}/><input id="senhaNova1" type="password" placeholder="Nova senha"/><input id="senhaNova2" type="password" placeholder="Confirmar nova senha"/><button class="btn-sm gold" onclick="alterarSenha()" style="align-self:flex-end">✓ Alterar</button></div></div>`;
+  const sheetsSec=ehDono()?`<div class="config-section"><div class="config-title">🔗 Google Sheets (só dono)</div><div class="senha-form"><input id="cfgApiKey" type="password" placeholder="API Key do Google" value="${esc(sheetsApiKey)}"/><input id="cfgSheetId" type="text" placeholder="ID da Planilha" value="${esc(sheetsId)}"/><button class="btn-sm blue" onclick="salvarCfgSheets()" style="align-self:flex-end">💾 Salvar Configuração</button></div><p style="font-size:10px;color:var(--muted);margin-top:8px">Aba da planilha: <strong>Funcionarios</strong> | Colunas: id · nome · funcao · obra · diaria · salario · admissao</p></div>`:'';
+  const cal2027=calendarioBase(2027),removidos=new Set(S.cfg.calRemovidos||[]);
+  const calLinhas=cal2027.map(e=>`<label class="cal-row"><input type="checkbox" class="cal-ativo" data-data="${e.data}" ${removidos.has(e.data)?'':'checked'}/><span style="min-width:82px">${fmtData(e.data)}</span><span style="flex:1">${esc(e.nome)}</span><span class="cal-badge ${e.tipo==='feriado'?'cb-fer':'cb-fac'}">${e.tipo==='feriado'?'Feriado '+esc(e.ambito):'Ponto facultativo'}</span></label>`).join('');
+  const extrasTxt=(S.cfg.calExtras||[]).map(e=>`${e.data};${e.nome||''};${e.tipo||'feriado'}`).join('\n');
+  const feriadosSec=ehFinanceiro()?`<div class="config-section"><div class="config-title">📅 Calendário 2027 — feriados e pontos facultativos</div>
+  <p style="font-size:10px;color:var(--muted);line-height:1.5;margin-bottom:8px">Nacionais + Maranhão + São Luís já embutidos (valem também nos outros anos, com as datas móveis recalculadas). Desmarque uma data para ela deixar de ser folga. Diarista (seg–sex) não trabalha sábado, domingo, feriado nem ponto facultativo por padrão: esses dias aparecem na escala como folga, não são falta nem pendência; trabalho excepcional só com lançamento e motivo, e paga a diária como adicional. CLT segue a jornada do cadastro (sábado pode ser dia normal).</p>
+  ${calLinhas}
+  <label style="display:flex;gap:8px;align-items:center;font-size:11px;margin:12px 0"><input id="cfgFacultativoFolga" type="checkbox" ${S.cfg.facultativoFolga?'checked':''}/> Ponto facultativo é folga (Carnaval, Cinzas, Quinta-feira Santa, São Marçal, Servidor Público)</label>
+  <div class="form-field"><label>Datas extras locais (uma por linha: AAAA-MM-DD;Nome;feriado ou facultativo)</label><textarea id="cfgCalExtras" style="width:100%;height:60px;border:1px solid var(--border);border-radius:8px;padding:10px" placeholder="2027-12-24;Véspera de Natal;facultativo">${esc(extrasTxt)}</textarea></div>
+  <div style="text-align:right;margin-top:8px"><button class="btn-sm gold" onclick="salvarCalendario()">💾 Salvar calendário</button></div></div>`:'';
+  return `${secaoUsuarios()}${obrasSec}${senhaSec}${sheetsSec}${feriadosSec}${cfgExtra()}${secaoAuditoria()}<div class="config-section"><div class="config-title">ℹ️ Informações</div><div class="config-row"><label>Usuário</label><span>${esc(S.usuarioAtual?.nome||S.email||'—')} · ${PAPEIS[papelAtual()]}</span></div><div class="config-row"><label>Funcionários</label><span>${S.funcs.length}</span></div><div class="config-row"><label>Obras</label><span>${S.obras.length}</span></div><div class="config-row"><label>Modo</label><span>${S.nuvemAtiva?'Nuvem (Supabase)':'Local neste aparelho (fallback/demo)'}</span></div>${ehDono()?'<div style="margin-top:14px"><button class="btn-sm red" onclick="pedirResetDados()">🗑 Resetar todos os dados</button></div>':''}</div>`;
 }
-function salvarCfgSheets(){const k=document.getElementById('cfgApiKey')?.value.trim(),s=document.getElementById('cfgSheetId')?.value.trim();localStorage.setItem('z_apikey',k);localStorage.setItem('z_sheetid',s);sheetsApiKey=k;sheetsId=s;if(k&&s)document.getElementById('btnSync').style.display='inline-flex';toast('✅ Google Sheets configurado!');}
+function salvarCalendario(){
+  if(!exigir(ehFinanceiro()))return;
+  const antes={calRemovidos:[...(S.cfg.calRemovidos||[])],calExtras:JSON.parse(JSON.stringify(S.cfg.calExtras||[])),facultativoFolga:S.cfg.facultativoFolga};
+  const base=new Set(calendarioBase(2027).map(e=>e.data));
+  const desativadas=[...document.querySelectorAll('.cal-ativo')].filter(c=>!c.checked).map(c=>c.dataset.data);
+  S.cfg.calRemovidos=[...(S.cfg.calRemovidos||[]).filter(d=>!base.has(d)),...desativadas];
+  S.cfg.facultativoFolga=!!g('cfgFacultativoFolga')?.checked;
+  S.cfg.calExtras=(g('cfgCalExtras')?.value||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [data,nome,tipo]=l.split(';').map(x=>(x||'').trim());return{data,nome:nome||'Data local',tipo:tipo==='facultativo'?'facultativo':'feriado',ambito:'local'};}).filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.data));
+  registrarAuditoria('alterar_calendario','config','Calendário de feriados/facultativos',antes,{calRemovidos:S.cfg.calRemovidos,calExtras:S.cfg.calExtras,facultativoFolga:S.cfg.facultativoFolga});
+  salvar();render();summary();toast('✅ Calendário salvo!');
+}
+function salvarCfgSheets(){if(!exigir(ehDono(),'Só o dono configura o Google Sheets.'))return;const k=g('cfgApiKey')?.value.trim()||'',id=g('cfgSheetId')?.value.trim()||'';localStorage.setItem('z_apikey',k);localStorage.setItem('z_sheetid',id);sheetsApiKey=k;sheetsId=id;if(k&&id)g('btnSync').style.display='inline-flex';registrarAuditoria('configurar_sheets','config','Google Sheets atualizado (valores não registrados)');toast('✅ Google Sheets configurado!');}
 
 // ── EXPORT PDF/CSV ────────────────────────────────────────────
 function exportarRelatorioPDF(){
@@ -1053,24 +1502,65 @@ function exportarOcorrenciasPDF(){
   const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>ZENO Ocorrências</title><style>body{font-family:Arial,sans-serif;font-size:9px;margin:16px;color:#0f172a}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #D4A249;padding-bottom:10px;margin-bottom:14px}.lg{font-size:20px;font-weight:900;color:#060642;letter-spacing:3px}.lg small{display:block;font-size:7px;color:#888}.fc{margin-bottom:14px;break-inside:avoid}.fh{background:#1C245C;color:#D4A249;padding:6px 10px;font-weight:700;font-size:9px;display:flex;justify-content:space-between;align-items:center}.fh small{color:rgba(212,162,73,.7);font-weight:400;margin-left:6px}.badge{background:#D4A249;color:#060642;border-radius:10px;padding:2px 8px;font-size:8px;font-weight:900}table{width:100%;border-collapse:collapse}th{background:#f0f2f8;color:#1C245C;padding:4px 8px;text-align:left;font-size:8px;font-weight:700}td{padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:8px}tr:nth-child(even) td{background:#f9fafb}@media print{@page{margin:10mm}}</style></head><body><div class="hd"><div><div class="lg">ZENO<small>Construtora e Engenharia LTDA</small></div></div><div style="text-align:center"><div style="font-size:13px;font-weight:700;color:#060642">Relatório de Ocorrências</div><div style="font-size:8px;color:#888">${cicloTxt()}</div></div><div style="text-align:right;font-size:7.5px;color:#888">Emitido: ${new Date().toLocaleDateString('pt-BR')}<br>${ff.length} func. com ocorrências</div></div>${body}<script>window.onload=()=>window.print()<\/script></body></html>`;
   const w=window.open('','_blank');w.document.write(html);w.document.close();toast('📄 Relatório de ocorrências gerado!');
 }
-function exportarCSVFolha(){const ff=filtrados(),rows=[['Funcionário','Função','Obra','Status','Admissão','Sal.Bruto','Dias','Faltas','A Receber','Adiantamento','Pago','Saldo','Pagamento','Ocorrências']];ff.forEach(f=>{const c=calcFunc(f),p=getPag(f.id),sd=Math.max(0,c.rec-(p.adiantamento||0)-(p.pago||0));rows.push([f.nome,f.funcao,f.obra,f.status||'Ativo',f.admissao||'',f.salario.toFixed(2),c.total,c.fa,c.rec.toFixed(2),(p.adiantamento||0).toFixed(2),(p.pago||0).toFixed(2),sd.toFixed(2),p.status,getOcs(f.id).length]);});const csv=rows.map(r=>r.join(';')).join('\n'),blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`ZENO_Folha_ciclo_${S.ano}-${String(S.mes+1).padStart(2,'0')}.csv`;a.click();URL.revokeObjectURL(url);toast('📊 Exportado!');}
+function exportarCSVFolha(){
+  const rows=[['Funcionário','Função','Obra','Vínculo','Pix','Recebedor Pix','Pix conferido','Salário','Dias regulares','Presenças','A confirmar','Faltas','Desc. faltas','Passagem','Bônus','Motivo bônus','Autorizador bônus','Outros descontos','Subtotal','Adiantamento','Total líquido','Pago','Saldo','Status','Data pagamento','Banco']];
+  filtrados().forEach(f=>{const c=calcFunc(f),p=getPag(f.id);rows.push([f.nome,f.funcao,f.obra,f.vinculo||'diarista',f.pix||'',f.pixNome||'',f.pixConferido?'Sim':'Não',n2(f.salario),c.total,c.presencas,c.pendentes,c.fa,n2(c.dF+c.dM),n2(c.passagem),n2(c.bonus),p.bonusMotivo||'',p.bonusAutorizador||'',n2(c.outrosDescontos),n2(c.rec),n2(c.adiantamento),n2(c.totalLiquido),n2(p.pago),n2(c.saldo),p.status,fmtData(p.dataPagamento),p.banco||'']);});
+  baixarCSV(`ZENO_Folha_ciclo_${chave()}.csv`,rows);
+}
+
 // (exportarPDF / exportarCSV: ver bloco dos módulos novos)
 
 // ── OBRAS / SENHA ─────────────────────────────────────────────
-function adicionarObra(){const v=document.getElementById('inputNovaObra')?.value.trim();if(!v){toast('⚠️ Digite o nome!');return;}if(S.obras.includes(v)){toast('⚠️ Já existe!');return;}S.obras.push(v);salvar();atualizarSelObra();render();toast('✅ Obra adicionada!');}
-function removerObra(i){if(obraEmUso(S.obras[i])){toast('⚠️ Essa obra tem funcionários ou lançamentos!');return;}S.obras.splice(i,1);salvar();atualizarSelObra();render();toast('🗑 Obra removida.');}
-function alterarSenha(){if(S.nuvemAtiva){alterarSenhaNuvem();return;}const at=document.getElementById('senhaAtual')?.value,n1=document.getElementById('senhaNova1')?.value,n2=document.getElementById('senhaNova2')?.value;if(at!==S.senha){toast('❌ Senha atual incorreta!');return;}if(!n1||n1.length<4){toast('⚠️ Senha muito curta!');return;}if(n1!==n2){toast('❌ Senhas não conferem!');return;}S.senha=n1;salvarSenha();toast('✅ Senha alterada!');render();}
-function pedirResetDados(){document.getElementById('confirmMsg').innerHTML='⚠️ <strong>Apaga TODOS os dados.</strong> Tem certeza?';S.confirmCb=()=>{S.obras=[...OBRAS_P];S.funcs=[...FUNCS_P];S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];salvar();atualizarSelObra();render();summary();toast('✅ Dados resetados.');};document.getElementById('modalConfirm').style.display='flex';}
+function adicionarObra(){if(!exigir(ehDono(),'Só o dono adiciona obra.'))return;const v=document.getElementById('inputNovaObra')?.value.trim();if(!v){toast('⚠️ Digite o nome!');return;}if(S.obras.includes(v)){toast('⚠️ Já existe!');return;}S.obras.push(v);registrarAuditoria('criar_obra','obra',v);salvar();atualizarSelObra();render();toast('✅ Obra adicionada!');}
+function removerObra(i){if(!exigir(ehDono(),'Só o dono remove obra.'))return;if(obraEmUso(S.obras[i])){toast('⚠️ Essa obra tem funcionários ou lançamentos!');return;}registrarAuditoria('excluir_obra','obra',S.obras[i]);S.obras.splice(i,1);salvar();atualizarSelObra();render();toast('🗑 Obra removida.');}
+async function alterarSenha(){
+  if(S.nuvemAtiva){alterarSenhaNuvem();return;}
+  const u=S.usuarioAtual;if(!u)return toast('⚠️ Faça login novamente.');
+  const at=g('senhaAtual')?.value||'',n1=g('senhaNova1')?.value||'',n2=g('senhaNova2')?.value||'';
+  if(await hashSenha(at,u.salt||'')!==u.senhaHash)return toast('❌ Senha atual incorreta!');
+  if(n1.length<6)return toast('⚠️ Mínimo 6 caracteres!');
+  if(n1!==n2)return toast('❌ Senhas não conferem!');
+  await definirSenhaUsuario(u,n1);salvarUsuarios();registrarAuditoria('alterar_senha','usuario',u.email);toast('✅ Senha alterada!');render();
+}
+
+function pedirResetDados(){
+  if(!exigir(ehDono(),'Só o dono pode resetar os dados.'))return;
+  const digitado=prompt('⚠️ Isso apaga TODOS os dados operacionais (usuários são mantidos). Para confirmar, digite APAGAR:');
+  if(digitado!=='APAGAR'){toast('Reset cancelado.');return;}
+  S.obras=[...OBRAS_P];S.funcs=JSON.parse(JSON.stringify(FUNCS_P));S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];S.confirmacoes={};S.fechamentos={};
+  normalizarDados();registrarAuditoria('reset_dados','sistema','Reset confirmado pelo dono');salvar();atualizarSelObra();render();summary();toast('✅ Dados resetados.');
+}
 
 // ── MODAL FUNCIONÁRIO ─────────────────────────────────────────
-function abrirNovoFunc(){S.editingId=null;document.getElementById('modalFuncTitle').textContent='Novo Funcionário';['editNome','editDiaria','editSalario','editAdmissao'].forEach(id=>document.getElementById(id).value='');preencherObraSelect();document.getElementById('editFuncao').value='Pedreiro';document.getElementById('editStatus').value='Ativo';document.getElementById('modalFunc').style.display='flex';}
-function abrirEditarFunc(id){const f=S.funcs.find(x=>x.id===id);if(!f)return;S.editingId=id;document.getElementById('modalFuncTitle').textContent='Editar Funcionário';document.getElementById('editNome').value=f.nome;document.getElementById('editDiaria').value=f.diaria;document.getElementById('editSalario').value=f.salario;document.getElementById('editAdmissao').value=f.admissao||'';document.getElementById('editStatus').value=f.status||'Ativo';preencherObraSelect(f.obra);document.getElementById('editFuncao').value=f.funcao;document.getElementById('modalFunc').style.display='flex';}
-function preencherObraSelect(sel){document.getElementById('editObra').innerHTML=S.obras.map(o=>`<option ${o===sel?'selected':''}>${o}</option>`).join('');}
-function fecharModalFunc(){document.getElementById('modalFunc').style.display='none';S.editingId=null;}
-function salvarFuncionario(){const nome=document.getElementById('editNome').value.trim().toUpperCase(),funcao=document.getElementById('editFuncao').value,obra=document.getElementById('editObra').value,diaria=parseFloat(document.getElementById('editDiaria').value),salario=parseFloat(document.getElementById('editSalario').value),admissao=document.getElementById('editAdmissao').value,status=document.getElementById('editStatus').value;if(!nome||!funcao||!obra||isNaN(diaria)||isNaN(salario)){toast('⚠️ Preencha tudo!');return;}if(S.editingId!==null){const idx=S.funcs.findIndex(f=>f.id===S.editingId);if(idx>=0)S.funcs[idx]={...S.funcs[idx],nome,funcao,obra,diaria,salario,admissao,status};toast('✅ Atualizado!');}else{S.funcs.push({id:Date.now(),nome,funcao,obra,diaria,salario,admissao,status});toast('✅ Adicionado!');}fecharModalFunc();salvar();atualizarSelObra();render();summary();}
+function abrirNovoFunc(){
+  if(!exigir(ehFinanceiro(),'Só financeiro ou dono cadastra funcionário.'))return;
+  S.editingId=null;g('modalFuncTitle').textContent='Novo Funcionário';
+  ['editNome','editDiaria','editSalario','editAdmissao','editDocumento','editTelefone','editPix','editPixNome','editPassagemDia','editRegraBonus'].forEach(id=>g(id).value='');
+  g('editPixConferido').checked=false;g('editVinculo').value='diarista';g('editJornada').value='1,2,3,4,5';g('editFeriadoNormal').checked=false;preencherObraSelect();g('editFuncao').value='Pedreiro';g('editStatus').value='Ativo';g('modalFunc').style.display='flex';
+}
+function abrirEditarFunc(id){
+  if(!exigir(ehFinanceiro(),'Só financeiro ou dono edita funcionário.'))return;
+  const f=S.funcs.find(x=>x.id===id);if(!f)return;S.editingId=id;g('modalFuncTitle').textContent='Editar Funcionário';
+  g('editNome').value=f.nome;g('editDiaria').value=f.diaria;g('editSalario').value=f.salario;g('editAdmissao').value=f.admissao||'';g('editStatus').value=f.status||'Ativo';
+  g('editDocumento').value=f.documento||'';g('editTelefone').value=f.telefone||'';g('editPix').value=f.pix||'';g('editPixNome').value=f.pixNome||'';g('editPixConferido').checked=!!f.pixConferido;g('editVinculo').value=f.vinculo||'diarista';g('editJornada').value=diasSemanaDe(f).join(',');g('editFeriadoNormal').checked=!!f.feriadoNormal;g('editPassagemDia').value=f.passagemDia||'';g('editRegraBonus').value=f.regraBonus||'';
+  preencherObraSelect(f.obra);g('editFuncao').value=f.funcao;g('modalFunc').style.display='flex';
+}
+function preencherObraSelect(sel){g('editObra').innerHTML=S.obras.map(o=>`<option ${o===sel?'selected':''}>${esc(o)}</option>`).join('');}
+function fecharModalFunc(){g('modalFunc').style.display='none';S.editingId=null;}
+function jornadaPadraoVinculo(){g('editJornada').value=g('editVinculo').value==='CLT'?'1,2,3,4,5,6':'1,2,3,4,5';}
+function salvarFuncionario(){
+  if(!exigir(ehFinanceiro(),'Só financeiro ou dono salva funcionário.'))return;
+  if(cicloTravado())return negar('Ciclo aprovado/pago está travado para alterar cadastro que afeta a folha.');
+  const dados={nome:g('editNome').value.trim().toUpperCase(),funcao:g('editFuncao').value,obra:g('editObra').value,diaria:parseFloat(g('editDiaria').value),salario:parseFloat(g('editSalario').value),admissao:g('editAdmissao').value,status:g('editStatus').value,documento:g('editDocumento').value.trim(),telefone:g('editTelefone').value.trim(),pix:g('editPix').value.trim(),pixNome:g('editPixNome').value.trim(),pixConferido:g('editPixConferido').checked,vinculo:g('editVinculo').value,diasSemana:g('editJornada').value.split(',').map(Number),feriadoNormal:g('editFeriadoNormal').checked,passagemDia:num(g('editPassagemDia').value),regraBonus:g('editRegraBonus').value.trim()};
+  if(!dados.nome||!dados.funcao||!dados.obra||isNaN(dados.diaria)||isNaN(dados.salario))return toast('⚠️ Preencha nome, função, obra, diária e salário!');
+  if(dados.pixConferido&&(!dados.pix||!dados.pixNome))return toast('⚠️ Para marcar Pix conferido, informe chave e nome do recebedor.');
+  if(S.editingId!==null){const idx=S.funcs.findIndex(f=>f.id===S.editingId);if(idx<0)return;const antes={...S.funcs[idx]};S.funcs[idx]={...S.funcs[idx],...dados};registrarAuditoria('editar_funcionario','equipe',dados.nome,antes,S.funcs[idx]);toast('✅ Atualizado!');}
+  else{const novo={id:Date.now(),presencaDesde:hoje(),...dados};S.funcs.push(novo);registrarAuditoria('criar_funcionario','equipe',dados.nome,null,novo);toast('✅ Adicionado!');}
+  fecharModalFunc();salvar();atualizarSelObra();render();summary();
+}
 
 // ── MODAL CONFIRMAR ───────────────────────────────────────────
-function pedirRemocao(id,nome){document.getElementById('confirmMsg').innerHTML=`Remover <strong>${nome}</strong>?`;S.confirmCb=()=>{S.funcs=S.funcs.filter(f=>f.id!==id);salvar();render();summary();toast('🗑 Removido.');};document.getElementById('modalConfirm').style.display='flex';}
+function pedirRemocao(id,nome){if(!exigir(ehFinanceiro(),'Só financeiro ou dono remove funcionário.'))return;if(cicloTravado())return negar('Ciclo aprovado/pago está travado.');document.getElementById('confirmMsg').innerHTML=`Remover <strong>${nome}</strong>?`;S.confirmCb=()=>{const antes=S.funcs.find(f=>f.id===id);S.funcs=S.funcs.filter(f=>f.id!==id);registrarAuditoria('excluir_funcionario','equipe',nome,antes,null);salvar();render();summary();toast('🗑 Removido.');};document.getElementById('modalConfirm').style.display='flex';}
 function confirmarAcao(){fecharConfirm();if(S.confirmCb){S.confirmCb();S.confirmCb=null;}}
 function fecharConfirm(){document.getElementById('modalConfirm').style.display='none';}
 
@@ -1161,7 +1651,7 @@ function cxStats(){
 }
 function aPagarCiclo(){
   const c=cicloInfo(S.ano,S.mes);let t=0;
-  t+=filtrados().reduce((s,f)=>s+Math.max(0,calcFunc(f).rec-(getPag(f.id).adiantamento||0)-(getPag(f.id).pago||0)),0);
+  t+=filtrados().reduce((s,f)=>s+calcFunc(f).saldo,0);
   [...S.fpag,...S.custos].forEach(x=>{if(obraOk(x.obra)&&x.status==='Pendente'&&x.venc<=c.fimISO)t+=x.valor;});
   S.acordos.forEach(a=>{if(obraOk(a.obra))a.parcelas.forEach(p=>{if(!p.pago&&p.venc<=c.fimISO)t+=p.valor;});});
   S.contratos.forEach(a=>{if(a.direcao!=='Receber'&&obraOk(a.obra))a.parcelas.forEach(p=>{if(!p.pago&&p.venc<=c.fimISO)t+=p.valor;});});
@@ -1174,59 +1664,70 @@ function aPagarCiclo(){
 function calcNF(n){
   const v=num(n.valor),det={};let ret=0;
   RET_KEYS.forEach(([k])=>{det[k]=r2(v*num(n.ret?.[k])/100);ret+=det[k];});
-  ret=r2(ret);const impTotal=r2(v*num(n.aliq)/100);
+  if(n.retValor!==null&&n.retValor!==undefined&&n.retValor!=='')ret=r2(num(n.retValor));const impTotal=r2(v*num(n.aliq)/100);
   return{det,ret,liq:r2(v-ret),impTotal,pagar:Math.max(0,r2(impTotal-ret)),credito:Math.max(0,r2(ret-impTotal))};
 }
 function renderNF(){
   const l=S.nfs.filter(n=>obraOk(n.obra)&&inCiclo(n.emissao)).sort((a,b)=>b.emissao.localeCompare(a.emissao));
   const T=l.reduce((t,n)=>{const c=calcNF(n);t.bruto+=num(n.valor);t.ret+=c.ret;t.liq+=c.liq;t.imp+=c.impTotal;t.pagar+=c.pagar;if(!n.recebida)t.areceber+=c.liq;if(!n.impPago)t.impPend+=c.pagar;return t;},{bruto:0,ret:0,liq:0,imp:0,pagar:0,areceber:0,impPend:0});
-  let h=`<div class="topbar-tab"><h2 class="sec-title">🧾 Notas Fiscais</h2><div style="display:flex;gap:6px">${btnVer()}<button class="btn-sm gold" onclick="abrirNF()">+ Nova NF</button></div></div>
+  const vencidas=S.nfs.filter(n=>obraOk(n.obra)&&!n.recebida&&(n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()));
+  let h=`<div class="topbar-tab"><h2 class="sec-title">🧾 Notas Fiscais (registro das NFS-e emitidas)</h2><div style="display:flex;gap:6px">${btnVer()}${ehFinanceiro()?'<button class="btn-sm gold" onclick="abrirNF()">+ Registrar NF</button>':''}</div></div>${vencidas.length?`<div class="alert-panel"><b>⚠️ ${vencidas.length} nota(s) vencida(s) e não recebida(s):</b> ${vencidas.map(n=>'NF '+esc(n.numero)+' ('+fmtData(n.prevRec||n.vencimento)+')').join('; ')}</div>`:''}
   <div class="mini-cards sf"><div class="mini-card navy"><div class="mc-label" style="color:rgba(255,255,255,.5)">Faturado (bruto)</div><div class="mc-val gold">${fmtBRL(T.bruto)}</div></div><div class="mini-card"><div class="mc-label">Retido pelo cliente</div><div class="mc-val amber">${fmtBRL(T.ret)}</div></div><div class="mini-card"><div class="mc-label">Líquido a receber</div><div class="mc-val green">${fmtBRL(T.liq)}</div></div></div>
   <div class="mini-cards sf"><div class="mini-card"><div class="mc-label">Imposto total</div><div class="mc-val">${fmtBRL(T.imp)}</div></div><div class="mini-card"><div class="mc-label">Zeno paga de imposto</div><div class="mc-val red">${fmtBRL(T.pagar)}</div></div><div class="mini-card"><div class="mc-label">Imposto ainda não pago</div><div class="mc-val red">${fmtBRL(T.impPend)}</div></div></div>`;
   if(!l.length)return h+`<div class="empty">Nenhuma NF ${S.verTodos?'cadastrada':'neste ciclo'}.<br>Toque em <strong>+ Nova NF</strong>.</div>`;
   l.forEach(n=>{
     const c=calcNF(n);
-    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">NF ${esc(n.numero)} <span class="badge ${n.recebida?'b-green':'b-amber'}">${n.recebida?'✓ Recebida':'A receber'}</span><span class="badge ${n.impPago?'b-green':(c.pagar>0?'b-red':'b-gray')}">${n.impPago?'Imposto pago':(c.pagar>0?'Imposto pendente':'Sem imposto a pagar')}</span></div><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(n.cliente||'—')} · <span class="obra-tag">${esc(n.obra)}</span></div>${n.desc?`<div style="font-size:10px;color:var(--muted);margin-top:2px">${esc(n.desc)}</div>`:''}</div><div class="lanc-val">${fmtBRL(n.valor)}</div></div>
-    <div class="kv"><div>Emissão<b>${fmtData(n.emissao)}</b></div><div>Retenção<b>${fmtBRL(c.ret)}</b></div><div>Líquido<b class="green">${fmtBRL(c.liq)}</b></div><div>Imposto total<b>${fmtBRL(c.impTotal)} <small style="font-weight:600;color:var(--muted)">(${num(n.aliq)}%)</small></b></div><div>Zeno paga<b class="${c.pagar>0?'red':''}">${fmtBRL(c.pagar)}</b></div><div>${n.recebida?'Recebida em':'Previsão'}<b>${fmtData(n.recebida?n.dataRec:n.prevRec)}</b></div></div>
-    <div class="lanc-actions"><button class="btn-sm ${n.recebida?'gray':'green'}" onclick="toggleNF(${n.id},'rec')">${n.recebida?'↩ Desfazer recebimento':'✓ Marcar recebida'}</button>${c.pagar>0?`<button class="btn-sm ${n.impPago?'gray':'blue'}" onclick="toggleNF(${n.id},'imp')">${n.impPago?'↩ Imposto':'💸 Imposto pago'}</button>`:''}<button class="btn-sm navy" onclick="abrirNF(${n.id})">✏️</button><button class="btn-sm red" onclick="delNF(${n.id})">🗑</button></div></div>`;
+    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">NF ${esc(n.numero)} <span class="badge ${n.recebida?'b-green':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'b-red':'b-amber')}">${n.recebida?'✓ Recebida':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'⚠️ Vencida':'A receber')}</span>${n.anexo?'<span class="badge b-gray">📎 anexo</span>':''}<span class="badge ${n.impPago?'b-green':(c.pagar>0?'b-red':'b-gray')}">${n.impPago?'Imposto pago':(c.pagar>0?'Imposto pendente':'Sem imposto a pagar')}</span></div><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(n.cliente||'—')} · <span class="obra-tag">${esc(n.obra)}</span></div>${n.desc?`<div style="font-size:10px;color:var(--muted);margin-top:2px">${esc(n.desc)}</div>`:''}</div><div class="lanc-val">${fmtBRL(n.valor)}</div></div>
+    <div class="kv"><div>Emissão<b>${fmtData(n.emissao)}</b></div><div>Retenção<b>${fmtBRL(c.ret)}</b></div><div>Líquido<b class="green">${fmtBRL(c.liq)}</b></div><div>Imposto total<b>${fmtBRL(c.impTotal)} <small style="font-weight:600;color:var(--muted)">(${num(n.aliq)}%)</small></b></div><div>Zeno paga<b class="${c.pagar>0?'red':''}">${fmtBRL(c.pagar)}</b></div><div>${n.recebida?'Recebida em':'Vencimento'}<b>${fmtData(n.recebida?n.dataRec:(n.prevRec||n.vencimento))}</b></div></div>
+    <div class="lanc-actions">${n.anexo?`<button class="btn-sm navy" onclick="verAnexoNF(${n.id})">📎 Ver anexo</button>`:''}${ehFinanceiro()?`<button class="btn-sm ${n.recebida?'gray':'green'}" onclick="toggleNF(${n.id},'rec')">${n.recebida?'↩ Desfazer recebimento':'✓ Marcar recebida'}</button>${c.pagar>0?`<button class="btn-sm ${n.impPago?'gray':'blue'}" onclick="toggleNF(${n.id},'imp')">${n.impPago?'↩ Imposto':'💸 Imposto pago'}</button>`:''}<button class="btn-sm navy" onclick="abrirNF(${n.id})">✏️</button><button class="btn-sm red" onclick="delNF(${n.id})">🗑</button>`:''}</div></div>`;
   });
   return h;
 }
 function abrirNF(id){
+  if(!exigir(ehFinanceiro(),'Só financeiro ou dono registra nota.'))return;
   const n=id?S.nfs.find(x=>x.id===id):null;S.nfEdit=n?n.id:null;
   g('nfTitle').textContent=n?'Editar NF':'Nova Nota Fiscal';
   g('nfObra').innerHTML=obraOpts(n?n.obra:(S.obra!=='Todas'?S.obra:S.obras[0]));
   g('nfNum').value=n?n.numero:'';g('nfEmissao').value=n?n.emissao:hoje();g('nfCliente').value=n?n.cliente:'';g('nfDesc').value=n?n.desc:'';
-  g('nfValor').value=n?n.valor:'';g('nfAliq').value=n?n.aliq:S.cfg.aliq;g('nfDataPrev').value=n?(n.prevRec||''):'';
+  g('nfValor').value=n?n.valor:'';g('nfAliq').value=n?n.aliq:S.cfg.aliq;g('nfDataPrev').value=n?(n.prevRec||n.vencimento||''):'';g('nfRetValor').value=n&&n.retValor!=null?n.retValor:'';g('nfStatusRec').value=n?(n.recebida?'recebida':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'vencida':'pendente')):'pendente';g('nfAnexo').value='';g('nfAnexoAtual').textContent=n?.anexo?('Anexo atual: '+n.anexo.nome):'';
   RET_KEYS.forEach(([k])=>{g('nf_'+k).value=n?(n.ret?.[k]??0):S.cfg.ret[k];});
   abrirM('modalNF');nfPreview();
 }
-function nfLer(){const ret={};RET_KEYS.forEach(([k])=>{ret[k]=num(g('nf_'+k).value);});return{valor:num(g('nfValor').value),aliq:num(g('nfAliq').value),ret};}
+function nfLer(){const ret={};RET_KEYS.forEach(([k])=>{ret[k]=num(g('nf_'+k).value);});const rv=g('nfRetValor').value;return{valor:num(g('nfValor').value),aliq:num(g('nfAliq').value),ret,retValor:rv===''?null:num(rv)};}
 function nfPreview(){
   const c=calcNF(nfLer());
   g('nfPrev').innerHTML=`<div><span>Retenção total (${fmtPct(RET_KEYS.reduce((s,[k])=>s+num(g('nf_'+k).value),0))})</span><b>${fmtBRL(c.ret)}</b></div><div><span>Líquido a receber</span><b>${fmtBRL(c.liq)}</b></div><div><span>Imposto total da NF</span><b>${fmtBRL(c.impTotal)}</b></div><div class="tot"><span>Zeno paga de imposto</span><b>${fmtBRL(c.pagar)}</b></div>${c.credito>0?`<div style="color:var(--amber)"><span>Retenção acima do imposto (crédito)</span><b>${fmtBRL(c.credito)}</b></div>`:''}`;
 }
 const fmtPct=v=>(Math.round(v*100)/100).toLocaleString('pt-BR')+'%';
-function salvarNF(){
+async function salvarNF(){
+  if(!exigir(ehFinanceiro(),'Só financeiro ou dono registra nota.'))return;
   const numero=g('nfNum').value.trim(),emissao=g('nfEmissao').value,l=nfLer();
   if(!numero||!emissao||l.valor<=0){toast('⚠️ Informe nº, emissão e valor!');return;}
-  const dados={numero,emissao,cliente:g('nfCliente').value.trim(),obra:g('nfObra').value,desc:g('nfDesc').value.trim(),valor:r2(l.valor),aliq:l.aliq,ret:l.ret,prevRec:g('nfDataPrev').value};
-  let n=S.nfEdit?S.nfs.find(x=>x.id===S.nfEdit):null;
-  if(n)Object.assign(n,dados);else{n={id:uid(),recebida:false,dataRec:'',impPago:false,dataImp:'',...dados};S.nfs.push(n);}
+  let n=S.nfEdit?S.nfs.find(x=>x.id===S.nfEdit):null;const antes=n?JSON.parse(JSON.stringify(n)):null;
+  let anexo=n?.anexo||null;const file=g('nfAnexo').files?.[0];
+  if(file){const meta=await anexoPequeno(file);if(meta===undefined)return;if(meta)anexo=meta;}
+  const statusRec=g('nfStatusRec').value,venc=g('nfDataPrev').value;
+  const dados={numero,emissao,cliente:g('nfCliente').value.trim(),obra:g('nfObra').value,desc:g('nfDesc').value.trim(),valor:r2(l.valor),aliq:l.aliq,ret:l.ret,retValor:l.retValor,prevRec:venc,vencimento:venc,statusRecebimento:statusRec,anexo};
+  if(n){Object.assign(n,dados);if(statusRec==='recebida'&&!n.recebida){n.recebida=true;n.dataRec=n.dataRec||hoje();}if(statusRec!=='recebida'&&n.recebida){n.recebida=false;n.dataRec='';}}
+  else{n={id:uid(),recebida:statusRec==='recebida',dataRec:statusRec==='recebida'?hoje():'',impPago:false,dataImp:'',...dados};S.nfs.push(n);}
+  registrarAuditoria(antes?'editar_nf':'criar_nf','nota_fiscal','NF '+numero,antes,n);
   syncNFCaixa(n);salvar();fechar('modalNF');render();summary();toast('✅ NF salva!');
 }
+function verAnexoNF(id){const n=S.nfs.find(x=>x.id===id);if(n?.anexo)verAnexo(n.anexo);}
+
 function syncNFCaixa(n){
   const c=calcNF(n);
   cxSync(`nf:${n.id}:rec`,n.recebida?{tipo:'Entrada',categoria:'Recebimento NF',obra:n.obra,desc:`NF ${n.numero} — ${n.cliente||''} (líquido)`,valor:c.liq,data:n.dataRec||hoje()}:null);
   cxSync(`nf:${n.id}:imp`,n.impPago&&c.pagar>0?{tipo:'Saída',categoria:'Imposto',obra:n.obra,desc:`Imposto da NF ${n.numero}`,valor:c.pagar,data:n.dataImp||hoje()}:null);
 }
 function toggleNF(id,campo){
+  if(!exigir(ehFinanceiro(),'Só financeiro ou dono altera nota.'))return;
   const n=S.nfs.find(x=>x.id===id);if(!n)return;
   if(campo==='rec'){n.recebida=!n.recebida;n.dataRec=n.recebida?(n.dataRec||hoje()):'';}
   else{n.impPago=!n.impPago;n.dataImp=n.impPago?(n.dataImp||hoje()):'';}
-  syncNFCaixa(n);salvar();render();summary();toast(campo==='rec'?(n.recebida?'✅ Entrada lançada no caixa':'↩ Entrada removida do caixa'):(n.impPago?'✅ Saída de imposto lançada no caixa':'↩ Saída removida do caixa'));
+  n.statusRecebimento=n.recebida?'recebida':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'vencida':'pendente');registrarAuditoria('alterar_nf','nota_fiscal','NF '+n.numero+' · '+campo);syncNFCaixa(n);salvar();render();summary();toast(campo==='rec'?(n.recebida?'✅ Entrada lançada no caixa':'↩ Entrada removida do caixa'):(n.impPago?'✅ Saída de imposto lançada no caixa':'↩ Saída removida do caixa'));
 }
-function delNF(id){confirmar('Excluir esta NF e os lançamentos dela no caixa?',()=>{S.nfs=S.nfs.filter(x=>x.id!==id);cxRemover(`nf:${id}:`);salvar();render();summary();toast('🗑 NF excluída.');});}
+function delNF(id){if(!exigir(ehFinanceiro(),'Só financeiro ou dono exclui nota.'))return;const antes=S.nfs.find(x=>x.id===id);confirmar('Excluir esta NF e os lançamentos dela no caixa?',async()=>{S.nfs=S.nfs.filter(x=>x.id!==id);cxRemover(`nf:${id}:`);if(antes?.anexo)await anexoRemover(antes.anexo);registrarAuditoria('excluir_nf','nota_fiscal','NF '+(antes?.numero||id),antes,null);salvar();render();summary();toast('🗑 NF excluída.');});}
 
 // ── Fornecedores e Custos diversos (mesma estrutura) ─────────
 const payVis=(x,c)=>S.verTodos||inCiclo(x.venc)||inCiclo(x.dataPag)||(x.status==='Pendente'&&x.venc<c.iniISO);
@@ -1255,7 +1756,7 @@ function renderLanc(mode){
   }
   return h;
 }
-function abrirLanc(mode,id){
+function abrirLanc(mode,id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const forn=mode==='forn',x=id?colLanc(mode).find(y=>y.id===id):null;
   if(forn&&!S.forn.length){toast('⚠️ Cadastre um fornecedor primeiro!');return;}
   S.lancMode=mode;S.lancEdit=x?x.id:null;
@@ -1267,7 +1768,7 @@ function abrirLanc(mode,id){
   g('lancStatus').value=x?x.status:'Pendente';g('lancDataPag').value=x?(x.dataPag||''):'';
   abrirM('modalLanc');
 }
-function salvarLanc(){
+function salvarLanc(){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const mode=S.lancMode,forn=mode==='forn',ref=g('lancRef').value,valor=num(g('lancValor').value),venc=g('lancVenc').value,status=g('lancStatus').value;
   if(!ref||valor<=0||!venc){toast('⚠️ Informe valor e data!');return;}
   const nome=forn?(S.forn.find(f=>String(f.id)===ref)?.nome||'?'):ref;
@@ -1284,21 +1785,21 @@ function togLanc(mode,id){
   x.status=x.status==='Pago'?'Pendente':'Pago';x.dataPag=x.status==='Pago'?hoje():'';
   syncLancCaixa(mode,x);salvar();render();summary();toast(x.status==='Pago'?'✅ Pago — saída lançada no caixa':'↩ Voltou para pendente');
 }
-function delLanc(mode,id){confirmar('Excluir este lançamento?',()=>{const col=colLanc(mode),i=col.findIndex(y=>y.id===id);if(i>=0)col.splice(i,1);cxSync(`${mode}:${id}`,null);salvar();render();summary();toast('🗑 Excluído.');});}
-function abrirForn(id){
+function delLanc(mode,id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;confirmar('Excluir este lançamento?',()=>{const col=colLanc(mode),i=col.findIndex(y=>y.id===id);if(i>=0)col.splice(i,1);cxSync(`${mode}:${id}`,null);salvar();render();summary();toast('🗑 Excluído.');});}
+function abrirForn(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const f=id?S.forn.find(x=>x.id===id):null;S.fnEdit=f?f.id:null;
   g('fnTitle').textContent=f?'Editar fornecedor':'Novo fornecedor';
   g('fnNome').value=f?f.nome:'';g('fnDoc').value=f?f.doc:'';g('fnTel').value=f?f.tel:'';g('fnServ').value=f?f.serv:'';g('fnObs').value=f?f.obs:'';
   abrirM('modalForn');
 }
-function salvarForn(){
+function salvarForn(){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const nome=g('fnNome').value.trim();if(!nome){toast('⚠️ Informe o nome!');return;}
   const d={nome,doc:g('fnDoc').value.trim(),tel:g('fnTel').value.trim(),serv:g('fnServ').value.trim(),obs:g('fnObs').value.trim()};
   const f=S.fnEdit?S.forn.find(x=>x.id===S.fnEdit):null;
   if(f){Object.assign(f,d);S.fpag.forEach(x=>{if(String(x.ref)===String(f.id))x.nome=f.nome;});}else S.forn.push({id:uid(),...d});
   salvar();fechar('modalForn');render();toast('✅ Fornecedor salvo!');
 }
-function delForn(id){
+function delForn(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   if(S.fpag.some(x=>String(x.ref)===String(id))){toast('⚠️ Tem pagamentos lançados nesse fornecedor!');return;}
   confirmar('Excluir este fornecedor?',()=>{S.forn=S.forn.filter(x=>x.id!==id);salvar();render();toast('🗑 Removido.');});
 }
@@ -1351,7 +1852,7 @@ let _anexoUrl=null;
 async function verAnexo(a){
   const b=await anexoBlob(a);if(!b){toast('⚠️ Comprovante não encontrado neste aparelho.');return;}
   if(_anexoUrl)URL.revokeObjectURL(_anexoUrl);_anexoUrl=URL.createObjectURL(b);
-  g('anexoBody').innerHTML=/pdf/.test(a.tipo)?`<iframe src="${_anexoUrl}" style="width:100%;height:62vh;border:0"></iframe>`:`<img src="${_anexoUrl}" style="width:100%;border-radius:8px"/>`;
+  g('anexoBody').innerHTML=/pdf/.test(a.tipo)?`<iframe src="${_anexoUrl}" style="width:100%;height:62vh;border:0"></iframe>`:(/^image\//.test(a.tipo)?`<img src="${_anexoUrl}" style="width:100%;border-radius:8px"/>`:'<p style="font-size:12px;color:var(--muted)">Arquivo XML/outro formato: use o botão Baixar abaixo.</p>');
   g('anexoNome').textContent=a.nome;g('anexoDl').href=_anexoUrl;g('anexoDl').setAttribute('download',a.nome);
   abrirM('modalAnexo');
 }
@@ -1387,7 +1888,7 @@ function togParc2(kind,id,n){
   toast(p.pago?(ehReceber(kind,d)?'✅ Recebido — entrada no caixa':'✅ Pago — saída no caixa'):'↩ Desfeito');
 }
 // Editor de parcela (data, valor, comprovante, observação)
-function abrirParc(kind,id,n){
+function abrirParc(kind,id,n){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const d=docDe(kind,id),p=d?.parcelas.find(x=>x.n===n);if(!p)return;
   S.parcEdit={kind,id,n,file:null,remover:false};
   g('parcTitle').textContent=`${rotParc(d,p)} — ${kind==='acordo'?d.titulo:d.nome}`;
@@ -1458,7 +1959,7 @@ function renderAcordos(){
   return h;
 }
 function acAuto(){const t=num(g('acTotal').value),n=Math.max(1,parseInt(g('acN').value)||1);g('acParc').value=t>0?r2(t/n):'';}
-function abrirAcordo(id){
+function abrirAcordo(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const a=id?S.acordos.find(x=>x.id===id):null;S.acEdit=a?a.id:null;
   g('acTitle').textContent=a?'Editar acordo':'Novo acordo';
   g('acTipo').innerHTML=TIPOS_ACORDO.map(t=>`<option ${a&&a.tipo===t?'selected':''}>${t}</option>`).join('');
@@ -1473,7 +1974,7 @@ function abrirAcordo(id){
   g('acHint').textContent=trava?'Já existem parcelas pagas: valores e datas ficam travados aqui. Ajuste cada parcela no ✏️ dela (data, valor, comprovante).':'As parcelas vencem de mês em mês. Se mudar a parcela, a última ajusta o resto. Em "já pagas antes" informe quantas parcelas já foram quitadas antes de usar o sistema (elas ficam registradas, sem mexer no caixa).';
   abrirM('modalAc');
 }
-function salvarAcordo(){
+function salvarAcordo(){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const nome=g('acNome').value.trim(),tipo=g('acTipo').value,titulo=g('acTitulo').value.trim()||`${tipo} — ${nome}`;
   const a=S.acEdit?S.acordos.find(x=>x.id===S.acEdit):null,regen=!a||!a.parcelas.some(p=>p.pago);
   if(!nome){toast('⚠️ Informe o nome!');return;}
@@ -1490,7 +1991,7 @@ function salvarAcordo(){
   if(a)Object.assign(a,d);else S.acordos.push({id:uid(),...d});
   salvar();fechar('modalAc');render();summary();toast('✅ Acordo salvo!');
 }
-function delAcordo(id){confirmar('Excluir este acordo, os pagamentos dele no caixa e os comprovantes?',async()=>{const a=S.acordos.find(x=>x.id===id);if(a)for(const p of a.parcelas)await anexoRemover(p.anexo);S.acordos=S.acordos.filter(x=>x.id!==id);cxRemover(`acordo:${id}:`);salvar();render();summary();toast('🗑 Acordo excluído.');});}
+function delAcordo(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;confirmar('Excluir este acordo, os pagamentos dele no caixa e os comprovantes?',async()=>{const a=S.acordos.find(x=>x.id===id);if(a)for(const p of a.parcelas)await anexoRemover(p.anexo);S.acordos=S.acordos.filter(x=>x.id!==id);cxRemover(`acordo:${id}:`);salvar();render();summary();toast('🗑 Acordo excluído.');});}
 
 // ── Contratos ─────────────────────────────────────────────────
 function renderContratos(){
@@ -1525,7 +2026,7 @@ function ctPrev(){
   const ult=n>0?r2(t-e-p*(n-1)):0;
   g('ctPrev').innerHTML=t>0?`<div><span>Entrada</span><b>${fmtBRL(e)}</b></div><div><span>${n} parcela(s) de</span><b>${fmtBRL(p)}</b></div>${n>1&&Math.abs(ult-p)>0.009?`<div><span>Última parcela</span><b>${fmtBRL(ult)}</b></div>`:''}<div class="tot"><span>Total do contrato</span><b>${fmtBRL(t)}</b></div>`:'';
 }
-function abrirContrato(id){
+function abrirContrato(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const d=id?S.contratos.find(x=>x.id===id):null;S.ctEdit=d?d.id:null;
   g('ctTitle').textContent=d?'Editar contrato':'Novo contrato';
   g('ctNome').value=d?d.nome:'';g('ctContraparte').value=d?(d.contraparte||''):'';g('ctDirecao').value=d?d.direcao:'Receber';
@@ -1539,7 +2040,7 @@ function abrirContrato(id){
   g('ctHint').textContent=trava?'Já existem parcelas quitadas: valores e datas ficam travados aqui. Ajuste cada parcela no ✏️ dela (data, valor, comprovante).':'Contrato já iniciado? Marque a entrada como paga e informe quantas parcelas já foram quitadas: elas ficam registradas sem mexer no caixa.';
   g('ctObraNova').innerHTML=obraNovaRow('ctNO','ctObra');ctPrev();abrirM('modalCt');
 }
-function salvarContrato(){
+function salvarContrato(){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const nome=g('ctNome').value.trim();if(!nome){toast('⚠️ Informe o nome do contrato!');return;}
   const d=S.ctEdit?S.contratos.find(x=>x.id===S.ctEdit):null,regen=!d||!d.parcelas.some(p=>p.pago);
   let parcelas=d?d.parcelas:[],total=d?d.total:0;
@@ -1564,7 +2065,7 @@ function salvarContrato(){
   alvo.parcelas.forEach(p=>syncParcCaixa('contrato',alvo,p));
   salvar();fechar('modalCt');render();summary();toast('✅ Contrato salvo!');
 }
-function delContrato(id){confirmar('Excluir este contrato, os lançamentos dele no caixa e os comprovantes?',async()=>{const d=S.contratos.find(x=>x.id===id);if(d)for(const p of d.parcelas)await anexoRemover(p.anexo);S.contratos=S.contratos.filter(x=>x.id!==id);cxRemover(`contrato:${id}:`);salvar();render();summary();toast('🗑 Contrato excluído.');});}
+function delContrato(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;confirmar('Excluir este contrato, os lançamentos dele no caixa e os comprovantes?',async()=>{const d=S.contratos.find(x=>x.id===id);if(d)for(const p of d.parcelas)await anexoRemover(p.anexo);S.contratos=S.contratos.filter(x=>x.id!==id);cxRemover(`contrato:${id}:`);salvar();render();summary();toast('🗑 Contrato excluído.');});}
 function listaParceladosPDF(kind){
   const l=(kind==='acordo'?S.acordos:S.contratos).filter(a=>obraOk(a.obra));if(!l.length){toast('Nada cadastrado!');return;}
   let T=0,P=0;
@@ -1640,13 +2141,13 @@ function bolVer(id,campo){const b=S.boletos.find(x=>x.id===id);if(b&&b[campo])ve
 function bolCaixa(b){
   cxSync(`boleto:${b.id}`,b.status==='Pago'?{tipo:'Saída',categoria:'Fornecedor',obra:b.obra,desc:`Boleto — ${b.fornecedor}${b.descricao?' — '+b.descricao:''}`,valor:b.valorPago??b.valor,data:b.dataPag||hoje()}:null);
 }
-function togBoleto(id){
+function togBoleto(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const b=S.boletos.find(x=>x.id===id);if(!b)return;
   if(b.status==='Pago'){b.status='Pendente';b.dataPag='';b.valorPago=null;}
   else{b.status='Pago';b.dataPag=hoje();b.valorPago=b.valor;}
   bolCaixa(b);salvar();render();summary();toast(b.status==='Pago'?'✅ Pago — saída no caixa':'↩ Desfeito');
 }
-function abrirBoleto(id){
+function abrirBoleto(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const b=id?S.boletos.find(x=>x.id===id):null;S.bolEdit={id:b?b.id:null,fBol:null,fNf:null,remBol:false,remNf:false};
   g('bolTitle').textContent=b?'Editar boleto':'Novo boleto';
   g('bolFornLista').innerHTML=S.forn.map(f=>`<option value="${esc(f.nome)}">`).join('');
@@ -1665,7 +2166,7 @@ function bolAnexosHtml(){
   g('bolAnexos').innerHTML=lin('anexoBoleto','Boleto','fBol','remBol')+lin('anexoNF','Nota fiscal','fNf','remNf');
 }
 function bolFile(inp,k){S.bolEdit[k]=inp.files[0]||null;bolAnexosHtml();}
-async function salvarBoleto(){
+async function salvarBoleto(){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const e=S.bolEdit,b=e.id?S.boletos.find(x=>x.id===e.id):null;
   const fornecedor=g('bolForn').value.trim(),valor=r2(num(g('bolValor').value)),venc=g('bolVenc').value;
   if(!fornecedor||!venc||valor<=0){toast('⚠️ Informe fornecedor, vencimento e valor!');return;}
@@ -1685,19 +2186,19 @@ async function salvarBoleto(){
   }
   salvar();fechar('modalBol');S.bolEdit=null;render();summary();boletoNotificar();toast('✅ Boleto salvo!');
 }
-function delBoleto(id){confirmar('Excluir este boleto, os anexos e o lançamento no caixa?',async()=>{const b=S.boletos.find(x=>x.id===id);if(b){await anexoRemover(b.anexoBoleto);await anexoRemover(b.anexoNF);}S.boletos=S.boletos.filter(x=>x.id!==id);cxRemover(`boleto:${id}`);salvar();render();summary();toast('🗑 Boleto excluído.');});}
+function delBoleto(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;confirmar('Excluir este boleto, os anexos e o lançamento no caixa?',async()=>{const b=S.boletos.find(x=>x.id===id);if(b){await anexoRemover(b.anexoBoleto);await anexoRemover(b.anexoNF);}S.boletos=S.boletos.filter(x=>x.id!==id);cxRemover(`boleto:${id}`);salvar();render();summary();toast('🗑 Boleto excluído.');});}
 // Avisos (só funcionam com o app aberto)
 function bolPedirNotif(){if(typeof Notification==='undefined'){toast('Este navegador não suporta avisos.');return;}Notification.requestPermission().then(()=>{render();boletoNotificar();});}
 function bolAtualizarBadge(){
   const btn=[...document.querySelectorAll('.tab-btn')].find(b=>/Boletos/.test(b.textContent));if(!btn)return;
-  const n=S.papel==='ponto'?0:S.boletos.filter(bolAvisar).length;
+  const n=ehLider()?0:S.boletos.filter(bolAvisar).length;
   let sp=btn.querySelector('.tab-badge');if(!sp){sp=document.createElement('span');sp.className='tab-badge';btn.appendChild(sp);}
   sp.textContent=n||'';sp.style.display=n?'inline-block':'none';
 }
 function boletoNotificar(){
   try{
     bolAtualizarBadge();
-    if(S.papel==='ponto'||typeof Notification==='undefined'||Notification.permission!=='granted')return;
+    if(ehLider()||typeof Notification==='undefined'||Notification.permission!=='granted')return;
     let ja={};try{ja=JSON.parse(localStorage.getItem('z_bolnot')||'{}');}catch{}
     const h0=hoje(),novos=S.boletos.filter(bolAvisar).filter(b=>ja[b.id]!==h0);
     if(!novos.length)return;
@@ -1746,7 +2247,7 @@ function renderCaixa(){
   return h;
 }
 function cxCatOpts(sel){const e=g('cxTipo').value==='Entrada';g('cxCat').innerHTML=(e?CATS_ENT:CATS_SAI).map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('');}
-function abrirCx(tipo,id){
+function abrirCx(tipo,id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const x=id?S.caixa.find(y=>y.id===id):null;S.cxEdit=x?x.id:null;
   g('cxTitle').textContent=x?'Editar lançamento':(tipo==='Entrada'?'Nova entrada':'Nova saída');
   g('cxTipo').value=x?x.tipo:tipo;cxCatOpts(x?x.categoria:null);
@@ -1756,7 +2257,7 @@ function abrirCx(tipo,id){
   g('cxHint').textContent=auto?'Lançamento automático: aqui só dá para ajustar a data. O valor vem da origem.':'';
   abrirM('modalCx');
 }
-function salvarCx(){
+function salvarCx(){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const v=num(g('cxValor').value),data=g('cxData').value;
   const x=S.cxEdit?S.caixa.find(y=>y.id===S.cxEdit):null;
   if(x&&x.auto){if(!data){toast('⚠️ Informe a data!');return;}x.data=data;salvar();fechar('modalCx');render();summary();toast('✅ Data ajustada!');return;}
@@ -1765,7 +2266,7 @@ function salvarCx(){
   if(x)Object.assign(x,d);else S.caixa.push({id:uid(),...d});
   salvar();fechar('modalCx');render();summary();toast('✅ Lançado!');
 }
-function delCx(id){confirmar('Excluir este lançamento do caixa?',()=>{S.caixa=S.caixa.filter(x=>x.id!==id);salvar();render();summary();toast('🗑 Excluído.');});}
+function delCx(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;confirmar('Excluir este lançamento do caixa?',()=>{S.caixa=S.caixa.filter(x=>x.id!==id);salvar();render();summary();toast('🗑 Excluído.');});}
 
 // ── Config extra: ciclo, impostos padrão, backup ─────────────
 function cfgExtra(){
@@ -1774,21 +2275,23 @@ function cfgExtra(){
   <div class="config-section"><div class="config-title">🧾 Impostos padrão das NFs (%)</div><p style="font-size:10px;color:var(--muted);margin-bottom:10px;line-height:1.5">Valores sugeridos ao criar uma NF nova (dá para mudar em cada nota). Confirme as alíquotas com a contabilidade.</p><div class="form-row3">${RET_KEYS.map(([k,n])=>`<div class="form-field"><label>${n} retido</label><input id="cfgRet_${k}" type="number" step="0.01" min="0" value="${r[k]}"/></div>`).join('')}</div><div class="form-field"><label>% total de imposto da NF</label><input id="cfgAliq" type="number" step="0.01" min="0" value="${S.cfg.aliq}"/></div><div style="text-align:right"><button class="btn-sm gold" onclick="salvarImpostosCfg()">💾 Salvar</button></div></div>
   <div class="config-section"><div class="config-title">💾 Backup dos dados</div><p style="font-size:10px;color:var(--muted);margin-bottom:10px;line-height:1.5">Seus dados ficam só neste aparelho/navegador. Baixe um backup de vez em quando — e use o arquivo para levar tudo para outro celular ou computador.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sm green" onclick="exportarBackup()">⬇ Baixar backup</button><button class="btn-sm navy" onclick="g('fileBackup').click()">⬆ Restaurar backup</button><input id="fileBackup" type="file" accept=".json,application/json" style="display:none" onchange="importarBackup(this)"/></div></div>`;
 }
-function salvarCiclo(){const d=parseInt(g('cfgDia').value);if(!(d>=1&&d<=28)){toast('⚠️ Use um dia de 1 a 28');return;}S.cfg.diaInicio=d;salvar();montarSelMes();render();summary();toast('✅ Ciclo salvo!');}
-function salvarImpostosCfg(){RET_KEYS.forEach(([k])=>{S.cfg.ret[k]=num(g('cfgRet_'+k).value);});S.cfg.aliq=num(g('cfgAliq').value);salvar();toast('✅ Impostos padrão salvos!');}
+function salvarCiclo(){if(!exigir(ehDono(),'Só o dono muda o ciclo.'))return;const d=parseInt(g('cfgDia').value);if(!(d>=1&&d<=28)){toast('⚠️ Use um dia de 1 a 28');return;}S.cfg.diaInicio=d;salvar();montarSelMes();render();summary();toast('✅ Ciclo salvo!');}
+function salvarImpostosCfg(){if(!exigir(ehFinanceiro()))return;RET_KEYS.forEach(([k])=>{S.cfg.ret[k]=num(g('cfgRet_'+k).value);});S.cfg.aliq=num(g('cfgAliq').value);salvar();toast('✅ Impostos padrão salvos!');}
 function baixarArquivo(nome,conteudo,tipo){const b=new Blob([conteudo],{type:tipo}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function exportarBackup(){
-  const d={versao:2,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,contratos:S.contratos,boletos:S.boletos,forn:S.forn,fpag:S.fpag,custos:S.custos,caixa:S.caixa,cfg:S.cfg};
+  if(!exigir(ehFinanceiro(),'Só financeiro ou dono exporta backup.'))return;
+  const d={versao:3,confirmacoes:S.confirmacoes,fechamentos:S.fechamentos,auditoria:S.auditoria,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,motivos:S.motivos,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,contratos:S.contratos,boletos:S.boletos,forn:S.forn,fpag:S.fpag,custos:S.custos,caixa:S.caixa,cfg:S.cfg};
   baixarArquivo(`ZENO_backup_${hoje()}.json`,JSON.stringify(d),'application/json');toast('💾 Backup baixado!');
 }
 function importarBackup(inp){
+  if(!exigir(ehDono(),'Só o dono restaura backup.')){inp.value='';return;}
   const f=inp.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{let d;try{d=JSON.parse(r.result);if(!d||!Array.isArray(d.funcs)||!Array.isArray(d.obras))throw 0;}catch{toast('❌ Arquivo de backup inválido');inp.value='';return;}
     confirmar('Restaurar o backup <strong>substitui todos os dados</strong> atuais. Continuar?',()=>{
-      S.obras=d.obras;S.funcs=d.funcs;S.registros=d.registros||{};S.pagamentos=d.pagamentos||{};S.ocorrencias=d.ocorrencias||{};
-      S.nfs=d.nfs||[];S.acordos=d.acordos||[];S.contratos=d.contratos||[];S.boletos=d.boletos||[];S.forn=d.forn||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];
+      S.obras=d.obras;S.funcs=d.funcs;S.registros=d.registros||{};S.motivos=d.motivos||{};S.pagamentos=d.pagamentos||{};S.ocorrencias=d.ocorrencias||{};
+      S.nfs=d.nfs||[];S.confirmacoes=d.confirmacoes||{};S.fechamentos=d.fechamentos||{};S.auditoria=d.auditoria||S.auditoria;S.acordos=d.acordos||[];S.contratos=d.contratos||[];S.boletos=d.boletos||[];S.forn=d.forn||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];
       if(d.cfg)S.cfg={...CFG_DEF,...d.cfg,ret:{...CFG_DEF.ret,...(d.cfg.ret||{})}};
-      salvar();montarSelMes();atualizarSelObra();render();summary();toast('✅ Backup restaurado!');});
+      normalizarDados();registrarAuditoria('importar_backup','sistema','Backup restaurado');salvar();montarSelMes();atualizarSelObra();render();summary();toast('✅ Backup restaurado!');});
     inp.value='';};
   r.readAsText(f);
 }
@@ -1809,7 +2312,7 @@ function exportarNFPDF(){
   const rows=l.map(n=>{const c=calcNF(n);T.b+=n.valor;T.r+=c.ret;T.l+=c.liq;T.i+=c.impTotal;T.p+=c.pagar;return`<tr><td>${esc(n.numero)}</td><td>${fmtData(n.emissao)}</td><td>${esc(n.cliente)}<br><small>${esc(n.obra)}</small></td><td class="r">${fmtBRL(n.valor)}</td><td class="r">${fmtBRL(c.ret)}</td><td class="r">${fmtBRL(c.liq)}</td><td class="r">${fmtBRL(c.impTotal)}</td><td class="r b">${fmtBRL(c.pagar)}</td><td>${n.recebida?'Recebida':'A receber'} / ${n.impPago?'Imp. pago':'Imp. pend.'}</td></tr>`;}).join('');
   abrirPDF('Notas Fiscais',subPer(),sumBox([['Faturado',fmtBRL(T.b)],['Retido',fmtBRL(T.r)],['Líquido',fmtBRL(T.l)],['Imposto total',fmtBRL(T.i)],['Zeno paga',fmtBRL(T.p)]])+`<table><thead><tr><th>NF</th><th>Emissão</th><th>Cliente / Obra</th><th class="r">Bruto</th><th class="r">Retenção</th><th class="r">Líquido</th><th class="r">Imposto total</th><th class="r">Zeno paga</th><th>Situação</th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="3">TOTAL</td><td class="r">${fmtBRL(T.b)}</td><td class="r">${fmtBRL(T.r)}</td><td class="r">${fmtBRL(T.l)}</td><td class="r">${fmtBRL(T.i)}</td><td class="r">${fmtBRL(T.p)}</td><td></td></tr></tbody></table>`);
 }
-function csvNF(){baixarCSV(`ZENO_NotasFiscais_${hoje()}.csv`,[['NF','Emissão','Cliente','Obra','Descrição','Valor bruto',...RET_KEYS.map(([,n])=>n+' %'),'Retenção R$','Líquido','% imposto total','Imposto total R$','Zeno paga R$','Recebida','Data receb.','Imposto pago','Data imposto'],...nfLista().map(n=>{const c=calcNF(n);return[n.numero,fmtData(n.emissao),n.cliente,n.obra,n.desc,n2(n.valor),...RET_KEYS.map(([k])=>n2(n.ret?.[k])),n2(c.ret),n2(c.liq),n2(n.aliq),n2(c.impTotal),n2(c.pagar),n.recebida?'Sim':'Não',fmtData(n.dataRec),n.impPago?'Sim':'Não',fmtData(n.dataImp)];})]);}
+function csvNF(){baixarCSV(`ZENO_NotasFiscais_${hoje()}.csv`,[['NF','Emissão','Cliente','Obra','Descrição','Valor bruto',...RET_KEYS.map(([,n])=>n+' %'),'Retenção R$','Líquido','% imposto total','Imposto total R$','Zeno paga R$','Vencimento','Status recebimento','Anexo','Recebida','Data receb.','Imposto pago','Data imposto'],...nfLista().map(n=>{const c=calcNF(n);return[n.numero,fmtData(n.emissao),n.cliente,n.obra,n.desc,n2(n.valor),...RET_KEYS.map(([k])=>n2(n.ret?.[k])),n2(c.ret),n2(c.liq),n2(n.aliq),n2(c.impTotal),n2(c.pagar),fmtData(n.prevRec||n.vencimento),n.recebida?'recebida':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'vencida':'pendente'),n.anexo?n.anexo.nome:'',n.recebida?'Sim':'Não',fmtData(n.dataRec),n.impPago?'Sim':'Não',fmtData(n.dataImp)];})]);}
 const lancLista=m=>{const c=cicloInfo(S.ano,S.mes);return colLanc(m).filter(x=>obraOk(x.obra)&&payVis(x,c)).sort((a,b)=>a.venc.localeCompare(b.venc));};
 function exportarLancPDF(m){
   const l=lancLista(m);if(!l.length){toast('Nada no período!');return;}
@@ -1834,13 +2337,17 @@ function exportarCSV(){const m={nf:csvNF,acordos:()=>csvParcelados('acordo'),con
 // Cada registro vira uma linha na tabela "dados" (chave → valor JSON).
 // ═══════════════════════════════════════════════════════════════
 let _snap={},_pushT=null,_retryT=null,_pushing=false,_again=false,_nuvemSt='',_ch=null,_rT=null,_logando=false;
-const LS_DADOS=['z_obras','z_funcs','z_reg','z_pag','z_oc','z_nf','z_acordos','z_contratos','z_boletos','z_forn','z_fpag','z_custos','z_caixa','z_cfg'];
-const podeEscrever=k=>S.papel==='admin'||k.startsWith('reg:');
+const LS_DADOS=['z_obras','z_funcs','z_reg','z_pag','z_oc','z_nf','z_acordos','z_contratos','z_boletos','z_forn','z_fpag','z_custos','z_caixa','z_cfg','z_motivos'];
+const podeEscrever=k=>ehDono()||ehFinanceiro()||(ehLider()&&(k.startsWith('reg:')||k.startsWith('motivo:')||k.startsWith('confirm:')));
 
 function mapaChaves(){
   const m={};
-  const reg=()=>Object.entries(S.registros||{}).forEach(([ck,pf])=>Object.entries(pf).forEach(([fid,d])=>{if(d&&Object.keys(d).length)m[`reg:${ck}:${fid}`]=d;}));
-  if(S.papel==='ponto'){reg();return m;}
+  const reg=()=>{Object.entries(S.registros||{}).forEach(([ck,pf])=>Object.entries(pf).forEach(([fid,d])=>{if(d&&Object.keys(d).length)m[`reg:${ck}:${fid}`]=d;}));Object.entries(S.motivos||{}).forEach(([ck,pf])=>Object.entries(pf).forEach(([fid,d])=>{if(d&&Object.keys(d).length)m[`motivo:${ck}:${fid}`]=d;}));};
+  Object.entries(S.confirmacoes||{}).forEach(([ck,po])=>Object.entries(po).forEach(([obra,sem])=>{m[`confirm:${ck}:${encodeURIComponent(obra)}`]=sem;}));
+  if(ehLider()){reg();return m;}
+  if(ehConsulta())return {};
+  Object.entries(S.fechamentos||{}).forEach(([ck,v])=>{m['fech:'+ck]=v;});
+  (S.auditoria||[]).slice(0,1000).forEach(a=>{m['audit:'+a.id]=a;});
   m['obras']=S.obras;m['cfg']=S.cfg;
   S.funcs.forEach(f=>{m['func:'+f.id]=f;m['equipe:'+f.id]={id:f.id,nome:f.nome,funcao:f.funcao,obra:f.obra,status:f.status||'Ativo'};});
   reg();
@@ -1857,8 +2364,9 @@ function setByKey(k,v){
     case 'obras':if(v)S.obras=v;break;
     case 'cfg':if(v)S.cfg={...CFG_DEF,...v,ret:{...CFG_DEF.ret,...(v.ret||{})}};break;
     case 'func':upsertArr(S.funcs,+a,v);break;
-    case 'equipe':if(S.papel==='ponto')upsertArr(S.funcs,+a,v?{...v,diaria:0,salario:0,admissao:''}:null);break;
+    case 'equipe':if(ehLider())upsertArr(S.funcs,+a,v?{...v,diaria:0,salario:0,admissao:''}:null);break;
     case 'reg':setNested(S.registros,a,b,v);break;
+    case 'motivo':setNested(S.motivos,a,b,v);break;
     case 'pag':setNested(S.pagamentos,a,b,v);break;
     case 'oc':if(v)S.ocorrencias[a]=v;else delete S.ocorrencias[a];break;
     case 'nf':upsertArr(S.nfs,+a,v);break;
@@ -1869,12 +2377,15 @@ function setByKey(k,v){
     case 'fpag':upsertArr(S.fpag,+a,v);break;
     case 'custo':upsertArr(S.custos,+a,v);break;
     case 'cx':upsertArr(S.caixa,+a,v);break;
+    case 'confirm':{const obra=decodeURIComponent(b||'');if(v){S.confirmacoes[a]=S.confirmacoes[a]||{};S.confirmacoes[a][obra]=v;}else if(S.confirmacoes[a])delete S.confirmacoes[a][obra];break;}
+    case 'fech':if(v)S.fechamentos[a]=v;else delete S.fechamentos[a];break;
+    case 'audit':{const id=k.slice(6);const i=S.auditoria.findIndex(x=>x.id===id);if(v&&i<0)S.auditoria.push(v);else if(v)S.auditoria[i]=v;else if(i>=0)S.auditoria.splice(i,1);break;}
   }
 }
 function aplicarLinhas(rows){
-  S.obras=[];S.funcs=[];S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];_snap={};
+  S.obras=[];S.funcs=[];S.registros={};S.motivos={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];S.confirmacoes={};S.fechamentos={};S.auditoria=[];_snap={};
   rows.forEach(r=>{_snap[r.chave]=JSON.stringify(r.valor);setByKey(r.chave,r.valor);});
-  ['funcs','nfs','acordos','contratos','boletos','forn','fpag','custos','caixa'].forEach(c=>S[c].sort((x,y)=>x.id-y.id));
+  ['funcs','nfs','acordos','contratos','boletos','forn','fpag','custos','caixa'].forEach(c=>S[c].sort((x,y)=>x.id-y.id));S.auditoria.sort((x,y)=>(y.em||'').localeCompare(x.em||''));normalizarDados();
   if(!S.obras.length)S.obras=[...OBRAS_P];
 }
 async function nuvemPull(){
@@ -1896,7 +2407,7 @@ async function nuvemPush(){
       for(let i=0;i<ups.length;i+=200){const lote=ups.slice(i,i+200);const {error}=await sb.from('dados').upsert(lote,{onConflict:'chave'});if(error)throw error;lote.forEach(r=>{_snap[r.chave]=sent[r.chave];});}
       for(let i=0;i<dels.length;i+=100){const lote=dels.slice(i,i+100);const {error}=await sb.from('dados').delete().in('chave',lote);if(error)throw error;lote.forEach(k=>{delete _snap[k];});}
     }while(_again);
-    _nuvemSt='ok';
+    _nuvemSt='ok';try{localStorage.removeItem('z_cloud_pendente');localStorage.setItem('z_cloud_cache',JSON.stringify(mapaChaves()));}catch{}
   }catch(e){
     _nuvemSt='erro';console.error(e);toast('⚠️ Não salvou na nuvem. Vou tentar de novo...');
     clearTimeout(_retryT);_retryT=setTimeout(nuvemPush,15000);
@@ -1920,6 +2431,7 @@ async function nuvemResync(){
   try{aplicarLinhas(await nuvemPull());agendarRender();}catch(e){console.error(e);}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nuvemResync();});
+window.addEventListener('online',()=>{if(S.nuvemAtiva)nuvemPush();});
 
 // ── Login e perfis ────────────────────────────────────────────
 function definirCicloAtual(){const t=new Date();let m=t.getMonth(),a=t.getFullYear();if(t.getDate()<S.cfg.diaInicio){m--;if(m<0){m=11;a--;}}S.mes=m;S.ano=a;}
@@ -1940,17 +2452,28 @@ async function fazerLogin(){
   finally{_logando=false;}
 }
 async function entrarNuvem(user){
-  const {data:perf,error}=await sb.from('perfis').select('papel,obras').eq('user_id',user.id).maybeSingle();
-  if(error)throw error;
-  if(!perf){erroLogin('Seu usuário ainda não tem permissão. Fale com o Tadeu.');await sb.auth.signOut();return;}
-  S.papel=perf.papel;S.permObras=perf.obras||[];S.email=user.email;
-  const rows=await nuvemPull();
+  let perf=null;
+  try{
+    let r=await sb.from('perfis').select('user_id,nome,email,papel,obras,ativo').eq('user_id',user.id).maybeSingle();
+    if(r.error)throw r.error;perf=r.data;
+    if(!perf){const boot=await sb.rpc('reivindicar_primeiro_dono');if(!boot.error&&boot.data){r=await sb.from('perfis').select('user_id,nome,email,papel,obras,ativo').eq('user_id',user.id).maybeSingle();perf=r.data;}}
+  }catch(e){console.error(e);}
+  if(!perf||perf.ativo===false){erroLogin('Seu usuário ainda não tem permissão ativa. Fale com o Tadeu.');await sb.auth.signOut();return;}
+  S.papel={admin:'dono',ponto:'lider'}[perf.papel]||perf.papel;S.permObras=perf.obras||[];S.email=user.email;
+  S.usuarioAtual={id:user.id,nome:perf.nome||user.email,email:user.email,papel:S.papel,obras:S.permObras};
+  let rows=null;
+  try{rows=await nuvemPull();}catch(e){console.error(e);}
+  if(rows===null){
+    try{const cache=JSON.parse(localStorage.getItem('z_cloud_cache')||'null');if(cache){aplicarLinhas(Object.entries(cache).map(([chave,valor])=>({chave,valor})));_snap={};finalizarEntrada();_nuvemSt='erro';atualizarCicloBar();toast('⚠️ Sem conexão: usando cópia local. Mudanças entram na fila e sincronizam ao voltar.');return;}}catch{}
+    erroLogin('Sem conexão com a nuvem e sem cópia local neste aparelho.');await sb.auth.signOut();return;
+  }
   if(!rows.length){
-    if(S.papel!=='admin'){erroLogin('A nuvem ainda está vazia. Peça ao Tadeu para enviar os dados primeiro.');await sb.auth.signOut();return;}
+    if(!ehDono()){erroLogin('A nuvem ainda está vazia. Peça ao Tadeu para enviar os dados primeiro.');await sb.auth.signOut();return;}
     const n=`${S.funcs.length} funcionários, ${S.nfs.length} NFs, ${S.caixa.length} lançamentos de caixa`;
     g('loginScreen').classList.add('active');
     confirmar(`A nuvem está <strong>vazia</strong>. Enviar os dados <strong>deste aparelho</strong> (${n}) para a nuvem?<br><br>Faça isso primeiro no aparelho do Tadeu.`,async()=>{
       S.nuvemAtiva=true;_snap={};_nuvemSt='sync';
+      registrarAuditoria('importar_local_nuvem','sistema','Dados locais enviados à nuvem no primeiro login');
       await nuvemPush();await anexosParaNuvem();
       if(_nuvemSt!=='ok'){S.nuvemAtiva=false;return;}
       finalizarEntrada();
@@ -1958,23 +2481,55 @@ async function entrarNuvem(user){
     return;
   }
   aplicarLinhas(rows);
+  // Se havia fila pendente deste aparelho, reaplica por cima e sincroniza (última escrita vence por chave).
+  try{
+    if(localStorage.getItem('z_cloud_pendente')==='1'){
+      const cache=JSON.parse(localStorage.getItem('z_cloud_cache')||'{}');
+      Object.entries(cache).forEach(([k,v])=>{if(podeEscrever(k))setByKey(k,v);});
+      finalizarEntrada();nuvemPush();return;
+    }
+  }catch(e){console.error(e);}
   finalizarEntrada();
 }
+function secaoPerfisNuvem(){
+  if(!ehDono())return `<div class="config-section"><div class="config-title">👤 Meu acesso (nuvem)</div><div class="config-row"><label>Usuário</label><span>${esc(S.usuarioAtual?.nome||S.email)}</span></div><div class="config-row"><label>Perfil</label><span>${PAPEIS[papelAtual()]}</span></div>${ehLider()?`<div class="config-row"><label>Obras</label><span>${esc((S.permObras||[]).join(', ')||'—')}</span></div>`:''}</div>`;
+  const lista=(S.perfisNuvem||[]).map(u=>`<div class="usuario-row"><div><strong>${esc(u.nome||u.email||'')}</strong><div style="font-size:10px;color:var(--muted)">${esc(u.email||'')} · ${PAPEIS[{admin:'dono',ponto:'lider'}[u.papel]||u.papel]||u.papel}${u.ativo===false?' · inativo':''}</div></div><div style="display:flex;gap:6px"><select onchange="editarPerfilNuvem('${u.user_id}','papel',this.value)">${Object.entries(PAPEIS).map(([k,v])=>`<option value="${k}" ${(({admin:'dono',ponto:'lider'}[u.papel]||u.papel)===k)?'selected':''}>${v}</option>`).join('')}</select><button class="btn-sm navy" onclick="editarObrasPerfilNuvem('${u.user_id}')">Obras</button><button class="btn-sm ${u.ativo===false?'green':'red'}" onclick="editarPerfilNuvem('${u.user_id}','ativo',${u.ativo===false?'true':'false'})">${u.ativo===false?'Ativar':'Desativar'}</button></div></div>`).join('');
+  return `<div class="config-section"><div class="config-title">👥 Usuários da nuvem (Supabase Auth)</div><p style="font-size:10px;color:var(--muted);line-height:1.6;margin-bottom:10px">Crie o login no painel do Supabase (Authentication → Users → Add user) e depois ajuste perfil/obras aqui. Senhas ficam só no Supabase Auth.</p>${lista||'<p style="font-size:11px;color:var(--muted)">Carregando perfis…</p>'}<div style="margin-top:10px"><button class="btn-sm blue" onclick="carregarPerfisNuvem(true)">🔄 Atualizar lista</button></div></div>`;
+}
+async function carregarPerfisNuvem(reRender){
+  if(!S.nuvemAtiva||!ehDono())return;
+  const {data,error}=await sb.from('perfis').select('user_id,nome,email,papel,obras,ativo').order('email');
+  if(error){toast('❌ Não consegui listar perfis.');return;}
+  S.perfisNuvem=data||[];if(reRender)render();
+}
+async function editarPerfilNuvem(userId,campo,valor){
+  if(!exigir(ehDono()))return;
+  const {error}=await sb.from('perfis').update({[campo]:valor}).eq('user_id',userId);
+  if(error){toast('❌ Não salvou o perfil.');return;}
+  registrarAuditoria('editar_perfil_nuvem','usuario',userId+' · '+campo);salvar();await carregarPerfisNuvem(true);toast('✅ Perfil atualizado!');
+}
+async function editarObrasPerfilNuvem(userId){
+  const u=(S.perfisNuvem||[]).find(x=>x.user_id===userId);
+  const txt=prompt('Obras do líder, separadas por vírgula (nomes exatos):',(u?.obras||[]).join(', '));
+  if(txt===null)return;
+  await editarPerfilNuvem(userId,'obras',txt.split(',').map(x=>x.trim()).filter(Boolean));
+}
+
 function finalizarEntrada(){
   S.nuvemAtiva=true;_nuvemSt='ok';
-  LS_DADOS.forEach(k=>{try{localStorage.removeItem(k);}catch{}});
+  try{localStorage.setItem('z_cloud_cache',JSON.stringify(mapaChaves()));}catch{}carregarPerfisNuvem(false);
   definirCicloAtual();
-  if(S.papel==='ponto')S.aba='ponto';
+  if(ehLider())S.aba='ponto';
   const p=S.permObras;if(p&&p.length)S.obra=p.length===1?p[0]:'Todas';
   nuvemAssinar();entrarNoApp();
 }
 function entrarNoApp(){
   g('loginScreen').classList.remove('active');g('appScreen').classList.add('active');
   aplicarModoPapel();iniciarApp();
-  if(sheetsApiKey&&sheetsId&&S.papel!=='ponto'){g('btnSync').style.display='inline-flex';sincronizarSheets();}
+  if(sheetsApiKey&&sheetsId&&ehDono()){g('btnSync').style.display='inline-flex';sincronizarSheets();}
   clearInterval(_tmrSession);_lastAct=Date.now();_tmrSession=setInterval(checkTimeout,30000);
 }
-function aplicarModoPapel(){document.body.classList.toggle('modo-ponto',S.papel==='ponto');}
+function aplicarModoPapel(){document.body.classList.toggle('modo-ponto',ehLider());}
 async function iniciarNuvem(){
   if(!NUVEM_CFG||!sb)return;
   try{const {data}=await sb.auth.getSession();if(data&&data.session)await entrarNuvem(data.session.user);}catch(e){console.error(e);}
@@ -1987,9 +2542,10 @@ async function fazerLogout(){
   location.reload();
 }
 function nuvemCfg(){
-  if(!NUVEM_CFG)return`<div class="config-section"><div class="config-title">☁️ Nuvem</div><p style="font-size:11px;color:var(--muted);line-height:1.6">Modo <strong>local</strong>: os dados ficam só neste aparelho. Para usar com mais gente, ative a nuvem (Supabase) seguindo o passo a passo.</p></div>`;
-  return`<div class="config-section"><div class="config-title">☁️ Nuvem</div><div class="config-row"><label>Usuário</label><span>${esc(S.email)}</span></div><div class="config-row"><label>Perfil</label><span>${S.papel==='admin'?'Administrador':'Só ponto'}</span></div><div class="config-row"><label>Situação</label><span>${{ok:'sincronizado',sync:'salvando...',erro:'sem conexão'}[_nuvemSt]||'—'}</span></div><div style="margin-top:12px"><button class="btn-sm blue" onclick="recarregarNuvem()">🔄 Recarregar da nuvem</button></div></div>`;
+  if(!NUVEM_CFG)return`<div class="config-section"><div class="config-title">☁️ Nuvem</div><p style="font-size:11px;color:var(--muted);line-height:1.6">Modo <strong>local (fallback/demo)</strong>: os dados ficam só neste aparelho. Para ativar o Supabase, configure a URL e a chave pública do projeto.</p><div style="margin-top:10px"><button class="btn-sm blue" onclick="configurarNuvemInicial()">☁️ Conectar Supabase</button></div></div>`;
+  return`<div class="config-section"><div class="config-title">☁️ Nuvem (Supabase)</div><div class="config-row"><label>Usuário</label><span>${esc(S.email)}</span></div><div class="config-row"><label>Perfil</label><span>${PAPEIS[papelAtual()]}</span></div><div class="config-row"><label>Situação</label><span>${{ok:'sincronizado',sync:'salvando...',erro:'sem conexão / fila pendente'}[_nuvemSt]||'—'}</span></div><div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-sm blue" onclick="recarregarNuvem()">🔄 Recarregar da nuvem</button>${ehDono()?'<button class="btn-sm gray" onclick="configurarNuvemInicial()">⚙️ Trocar projeto</button><button class="btn-sm red" onclick="limparConfigNuvem()">Desconectar</button>':''}</div></div>`;
 }
+
 async function recarregarNuvem(){try{aplicarLinhas(await nuvemPull());render();summary();toast('✅ Dados atualizados!');}catch(e){toast('❌ Falha ao conectar.');}}
 async function alterarSenhaNuvem(){
   const n1=g('senhaNova1')?.value,n2=g('senhaNova2')?.value;
@@ -2002,7 +2558,7 @@ async function alterarSenhaNuvem(){
 
 
 // ═══ BOOT ══════════════════════════════════════════════════════
-window.addEventListener('load',()=>{carregar();iniciarNuvem();});
+window.addEventListener('load',()=>{carregar();prepararLogin();if(NUVEM_CFG)iniciarNuvem();else restaurarSessaoLocal();});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').classList.contains('active'))fazerLogin();});
 </script>
 </body>
