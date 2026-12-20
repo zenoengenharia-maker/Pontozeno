@@ -297,7 +297,7 @@ details.parc summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--n
 .alert-panel{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:11px;line-height:1.6;color:#7c2d12}.alert-panel.ok{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}.alert-panel b{color:inherit}
 .fech-bar{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow);display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11px}
 .pix-alert{color:#dc2626;font-weight:800}.user-row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--border);padding:8px 0;font-size:11px}
-body.modo-lider .summary-bar,body.modo-lider .filter-actions,body.modo-lider .tab-nav{display:none}
+body.modo-lider .summary-bar,body.modo-lider .filter-actions{display:none}
 body.modo-suprimentos .summary-bar,body.modo-suprimentos .filter-actions{display:none}
 .tab-btn.oculta{display:none}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chip{border:1px solid var(--border);background:#fff;border-radius:99px;padding:7px 13px;font-size:11px;font-weight:700;color:var(--muted)}.chip.on{background:var(--navy2);color:var(--gold);border-color:var(--navy2)}
@@ -533,6 +533,7 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
         <div class="form-field"><label>Obra</label><select id="nfObra"></select></div>
         <div class="form-field"><label>Vencimento / recebimento previsto</label><input id="nfDataPrev" type="date"/></div>
       </div>
+      <div class="form-field"><label>Contrato vinculado (opcional)</label><select id="nfContrato"></select></div>
       <div class="form-field"><label>Descrição do serviço</label><input id="nfDesc" type="text" placeholder="Ex: Medição 03 — alvenaria"/></div>
       <div class="form-field"><label>Valor bruto da NF (R$)</label><input id="nfValor" type="number" step="0.01" min="0" oninput="nfPreview()" placeholder="0,00"/></div>
       <div class="form-field"><label>% total de imposto da NF (o que a NF custa)</label><input id="nfAliq" type="number" step="0.01" min="0" oninput="nfPreview()"/></div>
@@ -595,7 +596,18 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
         <div class="form-field"><label>CNPJ / CPF</label><input id="fnDoc" type="text"/></div>
         <div class="form-field"><label>Telefone</label><input id="fnTel" type="tel"/></div>
       </div>
-      <div class="form-field"><label>O que fornece</label><input id="fnServ" type="text" placeholder="Ex: Material de construção"/></div>
+      <div class="form-row">
+        <div class="form-field"><label>Contato (nome da pessoa)</label><input id="fnContato" type="text" placeholder="Ex.: Seu José"/></div>
+        <div class="form-field"><label>E-mail</label><input id="fnEmail" type="email"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Chave Pix</label><input id="fnPix" type="text" placeholder="CNPJ, e-mail, telefone ou aleatória"/></div>
+        <div class="form-field"><label>Categoria</label><select id="fnCat"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Situação</label><select id="fnAtivo"><option value="1">Ativo</option><option value="0">Inativo</option></select></div>
+        <div class="form-field"><label>O que fornece</label><input id="fnServ" type="text" placeholder="Ex: Material de construção"/></div>
+      </div>
       <div class="form-field"><label>Observações</label><textarea id="fnObs" style="height:60px;resize:none"></textarea></div>
     </div>
     <div class="modal-footer">
@@ -695,6 +707,13 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
         <div class="form-field"><label>Parcelas já quitadas</label><input id="ctPagas" type="number" step="1" min="0" value="0"/></div>
         <div class="form-field"><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;font-size:11px;padding-top:10px"><input id="ctEntPaga" type="checkbox"/> Entrada já paga</label></div>
       </div>
+      <div class="form-field"><label>Objeto / serviço do contrato</label><input id="ctObjeto" type="text" placeholder="Ex.: Manutenção de fachada do condomínio"/></div>
+      <div class="form-row3">
+        <div class="form-field"><label>Vigência — início</label><input id="ctVigIni" type="date"/></div>
+        <div class="form-field"><label>Vigência — fim</label><input id="ctVigFim" type="date"/></div>
+        <div class="form-field"><label>Status</label><select id="ctStatus"><option value="ativo">Ativo</option><option value="encerrado">Encerrado</option><option value="suspenso">Suspenso</option></select></div>
+      </div>
+      <div class="form-field"><label>Responsável pelo contrato</label><input id="ctResp" type="text" placeholder="Ex.: Tadeu / síndico do condomínio"/></div>
       <div class="form-field"><label>Observações</label><textarea id="ctObs" style="height:55px;resize:none"></textarea></div>
       <div id="ctPrev" class="ct-prev"></div>
       <p class="hint" id="ctHint"></p>
@@ -702,6 +721,28 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
     <div class="modal-footer">
       <button class="btn-sm gray" onclick="fechar('modalCt')">Cancelar</button>
       <button class="btn-sm gold" onclick="salvarContrato()">✓ Salvar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DOCUMENTO DO CONTRATO -->
+<div id="modalDoc" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header"><h3 id="docTitle">Novo documento</h3><button class="modal-close" onclick="fechar('modalDoc')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-field"><label>Título do documento</label><input id="docTitulo" type="text" placeholder="Ex.: ASO do José — admissional, Contrato assinado, ART da fachada"/></div>
+      <div class="form-row">
+        <div class="form-field"><label>Categoria</label><select id="docCategoria"><option value="contrato">📑 Contrato</option><option value="rts">📐 RTs (ART/RRT)</option><option value="execucao">🏗 Execução e equipamentos</option><option value="seguranca">🦺 Segurança do trabalho</option><option value="colaboradores">👷 Colaboradores (CTPS/ASO)</option><option value="nf">🧾 Notas fiscais</option><option value="boletos">📄 Boletos</option><option value="outros">📁 Outros</option></select></div>
+        <div class="form-field"><label>Data do documento</label><input id="docData" type="date"/></div>
+      </div>
+      <div class="form-field"><label>Validade (opcional — ASO, RT, certificado...)</label><input id="docValidade" type="date"/><p class="hint">Se preencher, o app avisa 30 dias antes de vencer e destaca quando vencer.</p></div>
+      <div class="form-field"><label>Arquivo (PDF ou foto, máx. 8 MB)</label><input id="docFile" type="file" accept="image/*,application/pdf,.xml,text/xml"/><div id="docAnexoAtual" style="font-size:11px;color:var(--muted);margin-top:4px"></div></div>
+      <div class="form-field"><label>Observações</label><textarea id="docObs" style="height:50px;resize:none"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm gray" onclick="fechar('modalDoc')">Cancelar</button>
+      <button class="btn-sm gold" onclick="salvarDoc()">✓ Salvar</button>
     </div>
   </div>
 </div>
@@ -724,6 +765,7 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
       </div>
       <div id="bolQtdRow" class="form-field"><label>Quantidade de boletos (mensais, mesmo valor)</label><input id="bolQtd" type="number" step="1" min="1" max="36" value="1"/></div>
       <div class="form-field"><label>Código de barras / linha digitável (opcional)</label><input id="bolCodigo" type="text"/></div>
+      <div class="form-field"><label>Contrato vinculado (opcional)</label><select id="bolContrato"></select></div>
       <div class="form-field"><label>Anexar boleto (foto ou PDF)</label><input id="bolFBol" type="file" accept="image/*,application/pdf" onchange="bolFile(this,'fBol')"/></div>
       <div class="form-field"><label>Anexar nota fiscal (foto ou PDF)</label><input id="bolFNf" type="file" accept="image/*,application/pdf" onchange="bolFile(this,'fNf')"/><div id="bolAnexos" style="margin-top:6px"></div></div>
       <div id="bolPagoRow" style="display:none;gap:8px;flex-wrap:wrap">
@@ -784,6 +826,7 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
         <div class="form-field"><label>Vencimento</label><input id="contaVenc" type="date"/></div>
       </div>
       <div class="form-field"><label>Documento / nota</label><input id="contaDoc" type="text" placeholder="Ex.: NF 1234, boleto"/></div>
+      <div class="form-field"><label>Contrato vinculado (opcional)</label><select id="contaContrato"></select></div>
       <label style="display:flex;gap:8px;align-items:center;font-size:11px;margin:4px 0 10px"><input id="contaRecorrente" type="checkbox"/> Recorrente mensal (ao quitar, gera a do mês seguinte)</label>
       <div class="form-field"><label>Observações</label><textarea id="contaObs" style="height:50px;resize:none"></textarea></div>
     </div>
@@ -814,10 +857,10 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
   <div class="modal-box">
     <div class="modal-header"><h3 id="suprTitle">Nova solicitação de compra</h3><button class="modal-close" onclick="fechar('modalSupr')">✕</button></div>
     <div class="modal-body">
-      <div class="form-field"><label>Item / material</label><input id="suprItem" type="text" placeholder="Ex.: Cimento CP-II 50kg"/></div>
+      <div class="form-field"><label>Item / material (catálogo)</label><div style="display:flex;gap:6px"><select id="suprItemSel" style="flex:1" onchange="suprItemSelMudou()"></select><button class="btn-sm navy" type="button" onclick="abrirCadRapido('item','solicitacao')">+ Item rápido</button></div></div>
       <div class="form-row3">
         <div class="form-field"><label>Quantidade</label><input id="suprQtd" type="number" step="0.01" min="0"/></div>
-        <div class="form-field"><label>Unidade</label><input id="suprUnidade" type="text" placeholder="saco, un, m³"/></div>
+        <div class="form-field"><label>Unidade</label><select id="suprUnidade"></select></div>
         <div class="form-field"><label>Urgência</label><select id="suprUrgencia"><option value="normal">Normal</option><option value="alta">🔥 Alta</option><option value="baixa">Baixa</option></select></div>
       </div>
       <div class="form-row">
@@ -845,11 +888,11 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
     <div class="modal-header"><h3 id="equipTitle">Novo equipamento</h3><button class="modal-close" onclick="fechar('modalEquip')">✕</button></div>
     <div class="modal-body">
       <div class="form-row">
-        <div class="form-field"><label>Nome</label><input id="equipNome" type="text" placeholder="Ex.: Betoneira 400L"/></div>
-        <div class="form-field"><label>Código / patrimônio</label><input id="equipCodigo" type="text" placeholder="Ex.: EQ-001"/></div>
+        <div class="form-field"><label>Nome</label><input id="equipNome" type="text" placeholder="Ex.: Betoneira 400L" oninput="equipSugerirCodigo()"/></div>
+        <div class="form-field"><label>Código / patrimônio</label><input id="equipCodigo" type="text" placeholder="Ex.: AND-001" oninput="this.dataset.auto='0'"/></div>
       </div>
       <div class="form-row">
-        <div class="form-field"><label>Categoria</label><input id="equipCategoria" type="text" placeholder="Ex.: Concretagem, andaime, ferramenta"/></div>
+        <div class="form-field"><label>Categoria</label><input id="equipCategoria" type="text" placeholder="Ex.: Andaime, Concretagem, ferramenta" oninput="equipSugerirCodigo()"/></div>
         <div class="form-field"><label>Marca / modelo</label><input id="equipMarca" type="text"/></div>
       </div>
       <div class="form-row">
@@ -864,7 +907,10 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
         <div class="form-field"><label>Custo mensal de locação interna (R$/mês)</label><input id="equipCustoMensal" type="number" step="0.01" min="0" placeholder="O que a obra paga p/ a Zeno Equipamentos"/></div>
         <div class="form-field"><label>Localização atual</label><select id="equipLocal"></select></div>
       </div>
-      <div class="form-field"><label>Foto (opcional, máx. 8 MB)</label><input id="equipFoto" type="file" accept="image/*,application/pdf"/><div id="equipFotoAtual" style="font-size:10px;color:var(--muted);margin-top:4px"></div></div>
+      <div class="form-row">
+        <div class="form-field"><label>📸 Foto do equipamento (opcional, máx. 8 MB)</label><input id="equipFoto" type="file" accept="image/*" capture="environment" onchange="equipFotoPreview('equipFoto','equipFotoPrev')"/><img id="equipFotoPrev" alt="Foto do equipamento" style="display:none;width:100%;border-radius:8px;margin-top:6px;cursor:pointer" onclick="verFotoEquip(S.equipEdit)"/><div id="equipFotoAtual" style="font-size:10px;color:var(--muted);margin-top:4px"></div></div>
+        <div class="form-field"><label>🏷 Foto da PLACA de patrimônio (opcional, máx. 8 MB)</label><input id="equipFotoPlaca" type="file" accept="image/*" capture="environment" onchange="equipFotoPreview('equipFotoPlaca','equipFotoPlacaPrev')"/><img id="equipFotoPlacaPrev" alt="Foto da placa de patrimônio" style="display:none;width:100%;border-radius:8px;margin-top:6px;cursor:pointer" onclick="verFotoPlacaEquip(S.equipEdit)"/><div id="equipFotoPlacaAtual" style="font-size:10px;color:var(--muted);margin-top:4px"></div></div>
+      </div>
     </div>
     <div class="modal-footer"><button class="btn-sm gray" onclick="fechar('modalEquip')">Cancelar</button><button class="btn-sm gold" onclick="salvarEquip()">✓ Salvar</button></div>
   </div>
@@ -887,6 +933,33 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
   </div>
 </div>
 
+<!-- MODAL ROMANEIO / TRANSFERÊNCIA DE EQUIPAMENTO (líder/suprimentos) -->
+<div id="modalTransfEquip" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header"><h3>🚚 Romaneio — transferir equipamento</h3><button class="modal-close" onclick="fechar('modalTransfEquip')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-field"><label>Equipamento (nº de patrimônio — nome)</label><select id="transfEquip" onchange="transfEquipChange()"></select></div>
+      <div id="transfEquipFotos" style="display:none;gap:8px;margin-bottom:10px">
+        <div style="flex:1;text-align:center"><img id="transfEquipFoto" alt="Foto do equipamento" style="display:none;width:100%;height:110px;object-fit:cover;border-radius:8px;cursor:pointer" onclick="verFotoEquipRom('foto')"/><div style="font-size:9px;color:var(--muted);margin-top:3px">📸 Equipamento</div></div>
+        <div style="flex:1;text-align:center"><img id="transfEquipFotoPlaca" alt="Foto da placa de patrimônio" style="display:none;width:100%;height:110px;object-fit:cover;border-radius:8px;cursor:pointer" onclick="verFotoEquipRom('placa')"/><div style="font-size:9px;color:var(--muted);margin-top:3px">🏷 Placa de patrimônio</div></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Sai de (origem)</label><select id="transfDe"></select></div>
+        <div class="form-field"><label>Vai para (destino)</label><select id="transfPara"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Data</label><input id="transfData" type="date"/></div>
+        <div class="form-field"><label>Responsável pela saída</label><input id="transfRespSaida" type="text"/></div>
+      </div>
+      <div class="form-field"><label>Responsável pelo recebimento</label><input id="transfRespReceb" type="text"/></div>
+      <div class="form-field"><label>Observações</label><input id="transfObs" type="text" placeholder="Ex.: saiu completo, com acessórios"/></div>
+      <div class="form-field"><label>📸 Foto do equipamento/romaneio (obrigatória)</label><input id="transfFoto" type="file" accept="image/*" capture="environment" onchange="transfFotoPreview(this)"/><img id="transfFotoPrev" alt="Foto da transferência" style="display:none;width:100%;border-radius:8px;margin-top:6px"/></div>
+      <p class="hint">A transferência fica <strong>aguardando confirmação</strong>: o equipamento só muda de obra (e o custo de locação só troca de obra) quando alguém der o ok no recebimento.</p>
+    </div>
+    <div class="modal-footer"><button class="btn-sm gray" onclick="fechar('modalTransfEquip')">Cancelar</button><button class="btn-sm green" onclick="salvarTransfEquip()">✓ Lançar transferência</button></div>
+  </div>
+</div>
+
 <!-- MODAL IMPORTAR EQUIPAMENTOS CSV -->
 <div id="modalImportEquip" class="modal-overlay" style="display:none">
   <div class="modal-box">
@@ -897,6 +970,35 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
       <div class="form-field"><label>Ou cole o conteúdo aqui</label><textarea id="importEquipTxt" style="height:110px;resize:none" placeholder="nome;categoria;valor compra;custo mensal;local"></textarea></div>
     </div>
     <div class="modal-footer"><button class="btn-sm gray" onclick="fechar('modalImportEquip')">Cancelar</button><button class="btn-sm gold" onclick="importarEquipCSV()">⬆ Importar</button></div>
+  </div>
+</div>
+
+<!-- MODAL ITEM DO CATÁLOGO -->
+<div id="modalItem" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header"><h3 id="itTitle">Novo item do catálogo</h3><button class="modal-close" onclick="fechar('modalItem')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-field"><label>Nome do item / material</label><input id="itNome" type="text" placeholder="Ex.: Cimento CP-II 50kg"/></div>
+      <div class="form-row">
+        <div class="form-field"><label>Unidade</label><select id="itUnidade"></select></div>
+        <div class="form-field"><label>Categoria</label><select id="itCat"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Preço de referência (R$, opcional)</label><input id="itPreco" type="number" step="0.01" min="0"/></div>
+        <div class="form-field"><label>Situação</label><select id="itAtivo"><option value="1">Ativo</option><option value="0">Inativo</option></select></div>
+      </div>
+      <div class="form-field"><label>Observações</label><textarea id="itObs" style="height:55px;resize:none"></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn-sm gray" onclick="fechar('modalItem')">Cancelar</button><button class="btn-sm gold" onclick="salvarItem()">✓ Salvar item</button></div>
+  </div>
+</div>
+
+<!-- MODAL CADASTRO RÁPIDO (fornecedor ou item, dentro do fluxo de compra) -->
+<div id="modalCadRapido" class="modal-overlay" style="display:none;z-index:260">
+  <div class="modal-box">
+    <div class="modal-header"><h3 id="crTitle">Cadastro rápido</h3><button class="modal-close" onclick="fechar('modalCadRapido')">✕</button></div>
+    <div class="modal-body" id="crBody"></div>
+    <div class="modal-footer"><button class="btn-sm gray" onclick="fechar('modalCadRapido')">Cancelar</button><button class="btn-sm gold" onclick="salvarCadRapido()">✓ Cadastrar e usar</button></div>
   </div>
 </div>
 
@@ -933,7 +1035,7 @@ const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agos
 const ST_CICLO=['?','P','F','M','O'],ST_LBL={'?':'?','P':'P','F':'F','M':'½',O:'★','—':'—'},ST_CLS={'?':'st-Q',P:'st-P',F:'st-F',M:'st-M',O:'st-O','—':'st-folga'};
 const PAG_ST=['Pendente','Parcial','Pago'],PAG_CLS={Pendente:'pag-pend',Parcial:'pag-parc',Pago:'pag-pago'},PAG_ICO={Pendente:'🔴',Parcial:'🟡',Pago:'🟢'};
 const OBRAS_P=['Montparnasse','Mikonos','La Touche','Bela Vista','Ponta da Areia'];
-const CFG_DEF={diaInicio:15,aliq:0,ret:{iss:0,inss:0,irrf:0,pis:0,cofins:0,csll:0},feriados:[],migracaoPresencaEm:'',calendarioEm:'',calRemovidos:[],calExtras:[],facultativoFolga:true,limiteAprovacaoCompra:1000};
+const CFG_DEF={diaInicio:15,aliq:0,ret:{iss:0,inss:0,irrf:0,pis:0,cofins:0,csll:0},feriados:[],migracaoPresencaEm:'',calendarioEm:'',calRemovidos:[],calExtras:[],facultativoFolga:true,limiteAprovacaoCompra:1000,equipCargaPlanilhaEm:''};
 const FUNCS_P=[
   {id:1,nome:'CARLOS CESAR ROQUE DE LIMA',funcao:'Encarregado',obra:'Montparnasse',diaria:105.73,salario:2114.60,admissao:'',status:'Ativo'},
   {id:2,nome:'JOSÉ REINALDO CORREIA',funcao:'Pedreiro',obra:'Montparnasse',diaria:107.23,salario:2144.60,admissao:'',status:'Ativo'},
@@ -960,7 +1062,7 @@ const FUNCS_P=[
 ];
 
 // ═══ ESTADO ════════════════════════════════════════════════════
-let S={usuarios:[],usuarioAtual:null,auditoria:[],confirmacoes:{},fechamentos:{},obras:[...OBRAS_P],funcs:[],registros:{},motivos:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],contratos:[],boletos:[],forn:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null,contas:[],suprimentos:[],equipamentos:[],equipMovs:[],equipCtrl:null,contaTipo:'pagar',contaFiltroStatus:'todas',contaEdit:null,contaBaixaId:null,suprEdit:null,suprAcao:null,equipEdit:null,equipMovEdit:null,papel:'consulta',permObras:null,email:'',nuvemAtiva:false};
+let S={usuarios:[],usuarioAtual:null,auditoria:[],confirmacoes:{},fechamentos:{},obras:[...OBRAS_P],funcs:[],registros:{},motivos:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],contratos:[],documentos:[],boletos:[],forn:[],itens:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null,fornBusca:'',itemEdit:null,cadRapido:null,contas:[],suprimentos:[],equipamentos:[],equipMovs:[],equipCtrl:null,contaTipo:'pagar',contaFiltroStatus:'todas',contaEdit:null,contaBaixaId:null,suprEdit:null,suprAcao:null,equipEdit:null,equipMovEdit:null,papel:'consulta',permObras:null,email:'',nuvemAtiva:false};
 let sheetsApiKey='',sheetsId='';
 
 // ═══ STORAGE ═══════════════════════════════════════════════════
@@ -1033,7 +1135,7 @@ function registrarAuditoria(acao,entidade,detalhe,antes,depois){
   try{LS.set('z_audit',S.auditoria);}catch{}
 }
 // ── Notificações pro dono: movimentações de líder/financeiro (auditoria) ──
-const ACAO_LABEL={confirmar_semana:'confirmou a semana',alterar_ponto:'mexeu no ponto',editar_funcionario:'editou funcionário',criar_funcionario:'cadastrou funcionário',excluir_funcionario:'excluiu funcionário',status_ciclo:'mudou o status do ciclo/fechamento',alterar_pagamento:'mexeu em pagamento',alterar_nf:'mexeu em nota fiscal',excluir_nf:'excluiu nota fiscal',criar_obra:'criou obra',excluir_obra:'excluiu obra',alterar_calendario:'alterou o calendário',importar_local_nuvem:'enviou os dados locais pra nuvem',importar_backup:'importou backup',reset_dados:'resetou os dados',exportar_c6:'exportou a planilha C6 de salários via Pix',criar_conta:'criou conta a pagar/receber',editar_conta:'editou conta',baixar_conta:'deu baixa em conta',cancelar_conta:'cancelou conta',excluir_conta:'excluiu conta',gerar_contas_folha:'gerou contas da folha aprovada',criar_solicitacao:'criou solicitação de compra',editar_solicitacao:'editou solicitação de compra',cotar_compra:'lançou orçamento de compra',aprovar_compra:'aprovou compra',registrar_compra:'registrou compra',entregar_compra:'registrou entrega/destino de compra',cancelar_solicitacao:'cancelou solicitação de compra',criar_equipamento:'cadastrou equipamento',editar_equipamento:'editou equipamento',mover_equipamento:'movimentou equipamento',fechar_equipamentos:'fechou o mês de equipamentos',importar_equipamentos:'importou equipamentos',excluir_equipamento:'excluiu equipamento'};
+const ACAO_LABEL={confirmar_semana:'confirmou a semana',alterar_ponto:'mexeu no ponto',editar_funcionario:'editou funcionário',criar_funcionario:'cadastrou funcionário',excluir_funcionario:'excluiu funcionário',status_ciclo:'mudou o status do ciclo/fechamento',alterar_pagamento:'mexeu em pagamento',alterar_nf:'mexeu em nota fiscal',excluir_nf:'excluiu nota fiscal',criar_obra:'criou obra',excluir_obra:'excluiu obra',alterar_calendario:'alterou o calendário',importar_local_nuvem:'enviou os dados locais pra nuvem',importar_backup:'importou backup',reset_dados:'resetou os dados',exportar_c6:'exportou a planilha C6 de salários via Pix',criar_conta:'criou conta a pagar/receber',editar_conta:'editou conta',baixar_conta:'deu baixa em conta',cancelar_conta:'cancelou conta',excluir_conta:'excluiu conta',gerar_contas_folha:'gerou contas da folha aprovada',criar_solicitacao:'criou solicitação de compra',editar_solicitacao:'editou solicitação de compra',cotar_compra:'lançou orçamento de compra',aprovar_compra:'aprovou compra',registrar_compra:'registrou compra',lancar_nf_compra:'lançou nota fiscal de compra',entregar_compra:'registrou entrega/destino de compra',cancelar_solicitacao:'cancelou solicitação de compra',criar_equipamento:'cadastrou equipamento',editar_equipamento:'editou equipamento',mover_equipamento:'movimentou equipamento',fechar_equipamentos:'fechou o mês de equipamentos',importar_equipamentos:'importou equipamentos',importar_planilha_equipamentos:'importou equipamentos da planilha',excluir_equipamento:'excluiu equipamento',transferir_equipamento:'transferiu equipamento',confirmar_recebimento_equipamento:'confirmou recebimento de equipamento',criar_contrato:'criou contrato',editar_contrato:'editou contrato',excluir_contrato:'excluiu contrato',anexar_documento:'anexou documento no contrato',editar_documento:'editou documento do contrato',excluir_documento:'excluiu documento do contrato',cadastrar_fornecedor:'cadastrou fornecedor',editar_fornecedor:'editou fornecedor',excluir_fornecedor:'excluiu fornecedor',cadastrar_item:'cadastrou item do catálogo',editar_item:'editou item do catálogo',excluir_item:'excluiu item do catálogo'};
 function movimentacoesEquipe(){return (S.auditoria||[]).filter(a=>a&&a.usuario&&a.usuario!==(S.email||'')&&a.papel!=='dono').sort((x,y)=>(y.em||'').localeCompare(x.em||''));}
 function notifVistoEm(){try{return localStorage.getItem('z_notif_visto')||'';}catch{return '';}}
 function atualizarBadgeNotif(){const b=g('btnNotif'),bd=g('notifBadge');if(!b||!bd)return;const dono=ehDono();b.style.display=dono?'':'none';if(!dono)return;const visto=notifVistoEm();const n=movimentacoesEquipe().filter(a=>(a.em||'')>visto).length;bd.textContent=n>99?'99+':n;bd.style.display=n?'flex':'none';}
@@ -1059,6 +1161,9 @@ function normalizarDados(){
   if(!Array.isArray(S.auditoria))S.auditoria=[];
   if(!Array.isArray(S.usuarios))S.usuarios=[];
   if(!Array.isArray(S.contas))S.contas=[];if(!Array.isArray(S.suprimentos))S.suprimentos=[];
+  if(!Array.isArray(S.forn))S.forn=[];if(!Array.isArray(S.itens))S.itens=[];
+  S.forn.forEach(f=>{f.contato=f.contato||'';f.email=f.email||'';f.pix=f.pix||'';f.categoria=f.categoria||'Material';f.ativo=f.ativo!==false;});
+  S.itens.forEach(i=>{i.unidade=i.unidade||'un';i.categoria=i.categoria||'Material';i.precoRef=num(i.precoRef||0);i.ativo=i.ativo!==false;});
   if(!Array.isArray(S.equipamentos))S.equipamentos=[];if(!Array.isArray(S.equipMovs))S.equipMovs=[];if(S.equipCtrl&&!Array.isArray(S.equipCtrl.tipos))S.equipCtrl=null;
   S.cfg.limiteAprovacaoCompra=num(S.cfg.limiteAprovacaoCompra||1000);
 }
@@ -2933,12 +3038,12 @@ function aplicarPermissoesUI(){
   const sync=g('btnSync');if(sync)sync.style.display=(ehDono()&&sheetsApiKey&&sheetsId)?'inline-flex':'none';
   if(ehConsulta()){document.querySelectorAll('#appMain input,#appMain select,#appMain textarea').forEach(el=>el.disabled=true);
     document.querySelectorAll('#appMain button').forEach(b=>{if(!/PDF|CSV|Excel|Ver|Baixar|recibo|🧾|📎/i.test(b.textContent))b.disabled=true;});}
-  if(ehLider()&&S.aba!=='ponto'){S.aba='ponto';}
+  if(ehLider()&&!['ponto','equipamentos'].includes(S.aba)){S.aba='ponto';}
   document.body.classList.toggle('modo-suprimentos',ehSuprimentos());
-  const abasOk=ehLider()?['ponto']:ehSuprimentos()?['suprimentos','equipamentos','config']:ehConsulta()?null:['ponto','folha','pagamentos','nf','contratos','boletos','forn','custos','acordos','caixa','contas','suprimentos','equipamentos','ocorrencias','relatorios','equipe','config'];
-  document.querySelectorAll('.tab-btn').forEach(b=>{const a=b.dataset.aba;b.classList.toggle('oculta',ehConsulta()?['contas','suprimentos','equipamentos'].includes(a):!abasOk.includes(a));});
-  if(ehSuprimentos()&&!['suprimentos','equipamentos','config'].includes(S.aba))S.aba='suprimentos';
-  if(ehConsulta()&&['contas','suprimentos','equipamentos'].includes(S.aba))S.aba='ponto';
+  const abasOk=ehLider()?['ponto','equipamentos']:ehSuprimentos()?['suprimentos','equipamentos','forn','config']:ehConsulta()?null:['ponto','folha','pagamentos','nf','contratos','boletos','forn','custos','acordos','caixa','contas','suprimentos','equipamentos','ocorrencias','relatorios','equipe','config'];
+  document.querySelectorAll('.tab-btn').forEach(b=>{const a=b.dataset.aba;b.classList.toggle('oculta',ehConsulta()?['contas','suprimentos','equipamentos','contratos'].includes(a):!abasOk.includes(a));});
+  if(ehSuprimentos()&&!['suprimentos','equipamentos','forn','config'].includes(S.aba))S.aba='suprimentos';
+  if(ehConsulta()&&['contas','suprimentos','equipamentos','contratos'].includes(S.aba))S.aba='ponto';
 }
 function secaoUsuarios(){
   if(S.nuvemAtiva)return secaoPerfisNuvem();
@@ -3036,9 +3141,10 @@ function atualizarSelObra(){
 }
 function mudarPeriodo(){S.mes=+document.getElementById('selMes').value;S.ano=+document.getElementById('selAno').value;render();summary();}
 function filtrarObra(){S.obra=document.getElementById('selObra').value;render();summary();}
-function mudarAba(aba,btn){if(ehLider()&&aba!=='ponto')return negar('Líder acessa só o ponto da obra dele.');
+function mudarAba(aba,btn){if(ehLider()&&!['ponto','equipamentos'].includes(aba))return negar('Líder acessa o ponto da obra dele e o romaneio de equipamentos.');
   if(ehSuprimentos()&&!['suprimentos','equipamentos','config'].includes(aba))return negar('Suprimentos acessa só Suprimentos e Equipamentos.');
   if(ehConsulta()&&['contas','suprimentos','equipamentos'].includes(aba))return negar('Consulta não acessa contas, suprimentos nem equipamentos.');
+  if(aba==='contratos'&&!ehFinanceiro())return negar('Contratos e documentos são do dono e do financeiro.');
   if(['contas'].includes(aba)&&!ehFinanceiro())return negar('Contas são do dono e do financeiro.');S.aba=aba;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();summary();window.scrollTo(0,0);}
 
 // ═══ SUMMARY ═══════════════════════════════════════════════════
@@ -3057,7 +3163,7 @@ function summary(){
 }
 
 // ═══ RENDER ════════════════════════════════════════════════════
-function render(){const m=document.getElementById('appMain');const map={ponto:renderPonto,folha:renderFolha,pagamentos:renderPagamentos,nf:renderNF,forn:()=>renderLanc('forn'),custos:()=>renderLanc('custos'),acordos:renderAcordos,contratos:renderContratos,boletos:renderBoletos,caixa:renderCaixa,contas:renderContas,suprimentos:renderSuprimentos,equipamentos:renderEquipamentos,ocorrencias:renderOcorrencias,relatorios:renderRelatorios,equipe:renderEquipe,config:renderConfig};m.innerHTML=(map[S.aba]||renderPonto)();aplicarPermissoesUI();}
+function render(){const m=document.getElementById('appMain');const map={ponto:renderPonto,folha:renderFolha,pagamentos:renderPagamentos,nf:renderNF,forn:()=>renderLanc('forn'),custos:()=>renderLanc('custos'),acordos:renderAcordos,contratos:renderContratos,boletos:renderBoletos,caixa:renderCaixa,contas:renderContas,suprimentos:renderSuprimentos,equipamentos:renderEquipamentos,ocorrencias:renderOcorrencias,relatorios:renderRelatorios,equipe:renderEquipe,config:renderConfig};m.innerHTML=(map[S.aba]||renderPonto)();aplicarPermissoesUI();if(S.aba==='equipamentos')carregarThumbsTransf();}
 
 // ── PONTO ─────────────────────────────────────────────────────
 function renderPonto(){
@@ -3384,7 +3490,7 @@ function pedirResetDados(){
   if(!exigir(ehDono(),'Só o dono pode resetar os dados.'))return;
   const digitado=prompt('⚠️ Isso apaga TODOS os dados operacionais (usuários são mantidos). Para confirmar, digite APAGAR:');
   if(digitado!=='APAGAR'){toast('Reset cancelado.');return;}
-  S.obras=[...OBRAS_P];S.funcs=JSON.parse(JSON.stringify(FUNCS_P));S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];
+  S.obras=[...OBRAS_P];S.funcs=JSON.parse(JSON.stringify(FUNCS_P));S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.documentos=[];S.boletos=[];S.forn=[];S.itens=[];S.fpag=[];S.custos=[];S.caixa=[];S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];
   normalizarDados();registrarAuditoria('reset_dados','sistema','Reset confirmado pelo dono');salvar();atualizarSelObra();render();summary();toast('✅ Dados resetados.');
 }
 
@@ -3444,13 +3550,13 @@ function obraEmUso(o){return S.funcs.some(f=>f.obra===o)||S.nfs.some(x=>x.obra==
 function carregarNovos(){
   const c=LS.get('z_cfg',{});
   S.cfg={...CFG_DEF,...c,ret:{...CFG_DEF.ret,...(c.ret||{})}};
-  S.contas=LS.get('z_contas',[]);S.suprimentos=LS.get('z_supr',[]);S.equipamentos=LS.get('z_equip',[]);S.equipMovs=LS.get('z_equipmov',[]);S.equipCtrl=LS.get('z_equipctrl',null);S.nfs=LS.get('z_nf',[]);S.acordos=LS.get('z_acordos',[]);S.contratos=LS.get('z_contratos',[]);S.boletos=LS.get('z_boletos',[]);S.forn=LS.get('z_forn',[]);S.fpag=LS.get('z_fpag',[]);S.custos=LS.get('z_custos',[]);S.caixa=LS.get('z_caixa',[]);
+  S.contas=LS.get('z_contas',[]);S.suprimentos=LS.get('z_supr',[]);S.equipamentos=LS.get('z_equip',[]);S.equipMovs=LS.get('z_equipmov',[]);S.equipCtrl=LS.get('z_equipctrl',null);S.nfs=LS.get('z_nf',[]);S.acordos=LS.get('z_acordos',[]);S.contratos=LS.get('z_contratos',[]);S.documentos=LS.get('z_docs',[]);S.boletos=LS.get('z_boletos',[]);S.forn=LS.get('z_forn',[]);S.itens=LS.get('z_itens',[]);S.fpag=LS.get('z_fpag',[]);S.custos=LS.get('z_custos',[]);S.caixa=LS.get('z_caixa',[]);
   if(!LS.get('z_cyc2',false)){migrarRegistros();LS.set('z_cyc2',true);}
   const t=new Date();let m=t.getMonth(),a=t.getFullYear();
   if(t.getDate()<S.cfg.diaInicio){m--;if(m<0){m=11;a--;}}
   S.mes=m;S.ano=a;
 }
-function salvarNovos(){LS.set('z_contas',S.contas);LS.set('z_supr',S.suprimentos);LS.set('z_equip',S.equipamentos);LS.set('z_equipmov',S.equipMovs);LS.set('z_equipctrl',S.equipCtrl);LS.set('z_cfg',S.cfg);LS.set('z_nf',S.nfs);LS.set('z_acordos',S.acordos);LS.set('z_contratos',S.contratos);LS.set('z_boletos',S.boletos);LS.set('z_forn',S.forn);LS.set('z_fpag',S.fpag);LS.set('z_custos',S.custos);LS.set('z_caixa',S.caixa);}
+function salvarNovos(){LS.set('z_contas',S.contas);LS.set('z_supr',S.suprimentos);LS.set('z_equip',S.equipamentos);LS.set('z_equipmov',S.equipMovs);LS.set('z_equipctrl',S.equipCtrl);LS.set('z_cfg',S.cfg);LS.set('z_nf',S.nfs);LS.set('z_acordos',S.acordos);LS.set('z_contratos',S.contratos);LS.set('z_docs',S.documentos);LS.set('z_boletos',S.boletos);LS.set('z_forn',S.forn);LS.set('z_itens',S.itens);LS.set('z_fpag',S.fpag);LS.set('z_custos',S.custos);LS.set('z_caixa',S.caixa);}
 // Dados antigos eram por dia do mês calendário (1..31). Converte para data ISO dentro do ciclo certo.
 function migrarRegistros(){
   const D=S.cfg.diaInicio,novo={};
@@ -3534,7 +3640,7 @@ function renderNF(){
   if(!l.length)return h+`<div class="empty">Nenhuma NF ${S.verTodos?'cadastrada':'neste ciclo'}.<br>Toque em <strong>+ Nova NF</strong>.</div>`;
   l.forEach(n=>{
     const c=calcNF(n);
-    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">NF ${esc(n.numero)} <span class="badge ${n.recebida?'b-green':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'b-red':'b-amber')}">${n.recebida?'✓ Recebida':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'⚠️ Vencida':'A receber')}</span>${n.anexo?'<span class="badge b-gray">📎 anexo</span>':''}<span class="badge ${n.impPago?'b-green':(c.pagar>0?'b-red':'b-gray')}">${n.impPago?'Imposto pago':(c.pagar>0?'Imposto pendente':'Sem imposto a pagar')}</span></div><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(n.cliente||'—')} · <span class="obra-tag">${esc(n.obra)}</span></div>${n.desc?`<div style="font-size:10px;color:var(--muted);margin-top:2px">${esc(n.desc)}</div>`:''}</div><div class="lanc-val">${fmtBRL(n.valor)}</div></div>
+    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">NF ${esc(n.numero)} <span class="badge ${n.recebida?'b-green':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'b-red':'b-amber')}">${n.recebida?'✓ Recebida':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'⚠️ Vencida':'A receber')}</span>${n.anexo?'<span class="badge b-gray">📎 anexo</span>':''}<span class="badge ${n.impPago?'b-green':(c.pagar>0?'b-red':'b-gray')}">${n.impPago?'Imposto pago':(c.pagar>0?'Imposto pendente':'Sem imposto a pagar')}</span></div><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(n.cliente||'—')} · <span class="obra-tag">${esc(n.obra)}</span>${n.contratoId?` · 📑 ${esc((S.contratos.find(c=>String(c.id)===String(n.contratoId))||{}).nome||'contrato')}`:''}</div>${n.desc?`<div style="font-size:10px;color:var(--muted);margin-top:2px">${esc(n.desc)}</div>`:''}</div><div class="lanc-val">${fmtBRL(n.valor)}</div></div>
     <div class="kv"><div>Emissão<b>${fmtData(n.emissao)}</b></div><div>Retenção<b>${fmtBRL(c.ret)}</b></div><div>Líquido<b class="green">${fmtBRL(c.liq)}</b></div><div>Imposto total<b>${fmtBRL(c.impTotal)} <small style="font-weight:600;color:var(--muted)">(${num(n.aliq)}%)</small></b></div><div>Zeno paga<b class="${c.pagar>0?'red':''}">${fmtBRL(c.pagar)}</b></div><div>${n.recebida?'Recebida em':'Vencimento'}<b>${fmtData(n.recebida?n.dataRec:(n.prevRec||n.vencimento))}</b></div></div>
     <div class="lanc-actions">${n.anexo?`<button class="btn-sm navy" onclick="verAnexoNF(${n.id})">📎 Ver anexo</button>`:''}${ehFinanceiro()?`<button class="btn-sm ${n.recebida?'gray':'green'}" onclick="toggleNF(${n.id},'rec')">${n.recebida?'↩ Desfazer recebimento':'✓ Marcar recebida'}</button>${c.pagar>0?`<button class="btn-sm ${n.impPago?'gray':'blue'}" onclick="toggleNF(${n.id},'imp')">${n.impPago?'↩ Imposto':'💸 Imposto pago'}</button>`:''}<button class="btn-sm blue" onclick="gerarContaDaNF(${n.id})">🧮 Conta a receber</button><button class="btn-sm navy" onclick="abrirNF(${n.id})">✏️</button><button class="btn-sm red" onclick="delNF(${n.id})">🗑</button>`:''}</div></div>`;
   });
@@ -3544,7 +3650,7 @@ function abrirNF(id){
   if(!exigir(ehFinanceiro(),'Só financeiro ou dono registra nota.'))return;
   const n=id?S.nfs.find(x=>x.id===id):null;S.nfEdit=n?n.id:null;
   g('nfTitle').textContent=n?'Editar NF':'Nova Nota Fiscal';
-  g('nfObra').innerHTML=obraOpts(n?n.obra:(S.obra!=='Todas'?S.obra:S.obras[0]));
+  g('nfObra').innerHTML=obraOpts(n?n.obra:(S.obra!=='Todas'?S.obra:S.obras[0]));g('nfContrato').innerHTML=contratoOpts(n?n.contratoId:null);
   g('nfNum').value=n?n.numero:'';g('nfEmissao').value=n?n.emissao:hoje();g('nfCliente').value=n?n.cliente:'';g('nfDesc').value=n?n.desc:'';
   g('nfValor').value=n?n.valor:'';g('nfAliq').value=n?n.aliq:S.cfg.aliq;g('nfDataPrev').value=n?(n.prevRec||n.vencimento||''):'';g('nfRetValor').value=n&&n.retValor!=null?n.retValor:'';g('nfStatusRec').value=n?(n.recebida?'recebida':(((n.prevRec||n.vencimento)&&((n.prevRec||n.vencimento)<hoje()))?'vencida':'pendente')):'pendente';g('nfAnexo').value='';g('nfAnexoAtual').textContent=n?.anexo?('Anexo atual: '+n.anexo.nome):'';
   RET_KEYS.forEach(([k])=>{g('nf_'+k).value=n?(n.ret?.[k]??0):S.cfg.ret[k];});
@@ -3564,7 +3670,7 @@ async function salvarNF(){
   let anexo=n?.anexo||null;const file=g('nfAnexo').files?.[0];
   if(file){const meta=await anexoPequeno(file);if(meta===undefined)return;if(meta)anexo=meta;}
   const statusRec=g('nfStatusRec').value,venc=g('nfDataPrev').value;
-  const dados={numero,emissao,cliente:g('nfCliente').value.trim(),obra:g('nfObra').value,desc:g('nfDesc').value.trim(),valor:r2(l.valor),aliq:l.aliq,ret:l.ret,retValor:l.retValor,prevRec:venc,vencimento:venc,statusRecebimento:statusRec,anexo};
+  const dados={numero,emissao,cliente:g('nfCliente').value.trim(),obra:g('nfObra').value,contratoId:g('nfContrato').value?+g('nfContrato').value:null,desc:g('nfDesc').value.trim(),valor:r2(l.valor),aliq:l.aliq,ret:l.ret,retValor:l.retValor,prevRec:venc,vencimento:venc,statusRecebimento:statusRec,anexo};
   if(n){Object.assign(n,dados);if(statusRec==='recebida'&&!n.recebida){n.recebida=true;n.dataRec=n.dataRec||hoje();}if(statusRec!=='recebida'&&n.recebida){n.recebida=false;n.dataRec='';}}
   else{n={id:uid(),recebida:statusRec==='recebida',dataRec:statusRec==='recebida'?hoje():'',impPago:false,dataImp:'',...dados};S.nfs.push(n);}
   registrarAuditoria(antes?'editar_nf':'criar_nf','nota_fiscal','NF '+numero,antes,n);
@@ -3590,28 +3696,40 @@ function delNF(id){if(!exigir(ehFinanceiro(),'Só financeiro ou dono exclui nota
 const payVis=(x,c)=>S.verTodos||inCiclo(x.venc)||inCiclo(x.dataPag)||(x.status==='Pendente'&&x.venc<c.iniISO);
 const colLanc=m=>m==='forn'?S.fpag:S.custos;
 function renderLanc(mode){
-  const c=cicloInfo(S.ano,S.mes),forn=mode==='forn';
+  const c=cicloInfo(S.ano,S.mes),forn=mode==='forn',soCad=forn&&ehSuprimentos();
   const l=colLanc(mode).filter(x=>obraOk(x.obra)&&payVis(x,c)).sort((a,b)=>(a.status===b.status?0:a.status==='Pendente'?-1:1)||a.venc.localeCompare(b.venc));
   const h0=hoje();
   const pend=l.filter(x=>x.status==='Pendente').reduce((s,x)=>s+x.valor,0),venc=l.filter(x=>x.status==='Pendente'&&x.venc<h0).reduce((s,x)=>s+x.valor,0),pago=l.filter(x=>x.status==='Pago'&&(S.verTodos||inCiclo(x.dataPag))).reduce((s,x)=>s+x.valor,0);
-  let h=`<div class="topbar-tab"><h2 class="sec-title">${forn?'🏭 Fornecedores':'🧰 Custos Diversos'}</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${btnVer()}${forn?'<button class="btn-sm navy" onclick="abrirForn()">+ Fornecedor</button>':''}<button class="btn-sm gold" onclick="abrirLanc('${mode}')">+ ${forn?'Pagamento':'Custo'}</button></div></div>
-  <div class="mini-cards sf"><div class="mini-card"><div class="mc-label">A pagar</div><div class="mc-val amber">${fmtBRL(pend)}</div></div><div class="mini-card"><div class="mc-label">Vencido</div><div class="mc-val red">${fmtBRL(venc)}</div></div><div class="mini-card navy"><div class="mc-label" style="color:rgba(255,255,255,.5)">Pago ${S.verTodos?'(total)':'no ciclo'}</div><div class="mc-val gold">${fmtBRL(pago)}</div></div></div>`;
-  if(!l.length)h+=`<div class="empty">Nada lançado ${S.verTodos?'ainda':'neste ciclo'}.<br>Toque em <strong>+ ${forn?'Pagamento':'Custo'}</strong>.</div>`;
+  let h=`<div class="topbar-tab"><h2 class="sec-title">${forn?'🏭 Fornecedores':'🧰 Custos Diversos'}</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${btnVer()}${forn?'<button class="btn-sm navy" onclick="abrirForn()">+ Fornecedor</button>':''}${soCad?'':`<button class="btn-sm gold" onclick="abrirLanc('${mode}')">+ ${forn?'Pagamento':'Custo'}</button>`}</div></div>${soCad?renderCadastroForn():''}
+  ${soCad?'':`<div class="mini-cards sf"><div class="mini-card"><div class="mc-label">A pagar</div><div class="mc-val amber">${fmtBRL(pend)}</div></div><div class="mini-card"><div class="mc-label">Vencido</div><div class="mc-val red">${fmtBRL(venc)}</div></div><div class="mini-card navy"><div class="mc-label" style="color:rgba(255,255,255,.5)">Pago ${S.verTodos?'(total)':'no ciclo'}</div><div class="mc-val gold">${fmtBRL(pago)}</div></div></div>`}`;
+  if(!soCad&&!l.length)h+=`<div class="empty">Nada lançado ${S.verTodos?'ainda':'neste ciclo'}.<br>Toque em <strong>+ ${forn?'Pagamento':'Custo'}</strong>.</div>`;
+  if(soCad)l.length=0;
   l.forEach(x=>{
     const atras=x.status==='Pendente'&&x.venc<h0;
     h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(x.nome)} <span class="badge ${x.status==='Pago'?'b-green':(atras?'b-red':'b-amber')}">${x.status==='Pago'?'✓ Pago':(atras?'Vencido':'Pendente')}</span></div><div style="font-size:10px;color:var(--muted);margin-top:3px"><span class="obra-tag">${esc(x.obra||GERAL)}</span> ${esc(x.desc||'')}</div></div><div class="lanc-val">${fmtBRL(x.valor)}</div></div>
     <div class="kv" style="grid-template-columns:1fr 1fr"><div>Vencimento<b>${fmtData(x.venc)}</b></div><div>Pago em<b>${x.status==='Pago'?fmtData(x.dataPag):'—'}</b></div></div>
     <div class="lanc-actions"><button class="btn-sm ${x.status==='Pago'?'gray':'green'}" onclick="togLanc('${mode}',${x.id})">${x.status==='Pago'?'↩ Desfazer':'✓ Marcar pago'}</button><button class="btn-sm navy" onclick="abrirLanc('${mode}',${x.id})">✏️</button><button class="btn-sm red" onclick="delLanc('${mode}',${x.id})">🗑</button></div></div>`;
   });
-  if(forn){
-    h+=`<div class="sec-sub">Cadastro de fornecedores (${S.forn.length})</div>`;
-    if(!S.forn.length)h+=`<div class="empty">Cadastre seus fornecedores em <strong>+ Fornecedor</strong> para lançar pagamentos.</div>`;
-    S.forn.forEach(f=>{
-      const mine=S.fpag.filter(x=>String(x.ref)===String(f.id)),pp=mine.filter(x=>x.status==='Pendente').reduce((s,x)=>s+x.valor,0),pg=mine.filter(x=>x.status==='Pago').reduce((s,x)=>s+x.valor,0);
-      h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(f.nome)}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">${esc(f.serv||'')} ${f.doc?'· '+esc(f.doc):''} ${f.tel?'· '+esc(f.tel):''}</div></div><div style="text-align:right;font-size:10px;color:var(--muted)">Pago <b style="color:var(--green)">${fmtBRL(pg)}</b><br>Pendente <b style="color:var(--red)">${fmtBRL(pp)}</b></div></div><div class="lanc-actions"><button class="btn-sm navy" onclick="abrirForn(${f.id})">✏️</button><button class="btn-sm red" onclick="delForn(${f.id})">🗑</button></div></div>`;
-    });
-  }
+  if(forn&&!soCad)h+=renderCadastroForn();
   return h;
+}
+function fornBuscar(v){S.fornBusca=v;const m=g('appMain'),pos=v.length;m.innerHTML=renderLanc('forn');aplicarPermissoesUI();const i=g('fornBusca');if(i){i.focus();try{i.setSelectionRange(pos,pos);}catch{}}}
+function renderCadastroForn(){
+  const q=nomeNorm(S.fornBusca||'');
+  const lista=S.forn.filter(f=>!q||nomeNorm([f.nome,f.doc,f.categoria,f.serv,f.contato].join(' ')).includes(q)).sort((a,b)=>((a.ativo===false)-(b.ativo===false))||a.nome.localeCompare(b.nome));
+  let h=`<div class="sec-sub">🏭 Cadastro de fornecedores (${S.forn.length}) — base oficial das compras</div>
+  <input id="fornBusca" class="bol-busca" type="search" placeholder="🔎 Buscar fornecedor, CNPJ, categoria..." value="${esc(S.fornBusca||'')}" oninput="fornBuscar(this.value)"/>`;
+  if(!lista.length)h+=`<div class="empty">${S.forn.length?'Nenhum fornecedor nessa busca.':'Cadastre em <strong>+ Fornecedor</strong>: o cadastro alimenta cotações e compras do Suprimentos (compra nova não aceita nome digitado livre).'}</div>`;
+  lista.forEach(f=>{
+    const mine=S.fpag.filter(x=>String(x.ref)===String(f.id)),pp=mine.filter(x=>x.status==='Pendente').reduce((s,x)=>s+x.valor,0),pg=mine.filter(x=>x.status==='Pago').reduce((s,x)=>s+x.valor,0);
+    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(f.nome)} ${f.ativo===false?'<span class="badge b-gray">inativo</span>':''}${f.categoria?` <span class="badge b-amber">${esc(f.categoria)}</span>`:''}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">${esc(f.serv||'')}${f.doc?' · '+esc(f.doc):''}${f.contato?' · 👤 '+esc(f.contato):''}${f.tel?' · '+esc(f.tel):''}${f.email?' · '+esc(f.email):''}${f.pix?' · Pix: '+esc(f.pix):''}</div></div>${ehSuprimentos()?'':`<div style="text-align:right;font-size:10px;color:var(--muted)">Pago <b style="color:var(--green)">${fmtBRL(pg)}</b><br>Pendente <b style="color:var(--red)">${fmtBRL(pp)}</b></div>`}</div><div class="lanc-actions"><button class="btn-sm navy" onclick="abrirForn(${f.id})">✏️ Editar</button><button class="btn-sm red" onclick="delForn(${f.id})">🗑</button></div></div>`;
+  });
+  return h;
+}
+function podeForn(){return ehFinanceiro()||ehSuprimentos();}
+function fornOpts(selId,incluirInativo){
+  const lista=(incluirInativo?S.forn:fornAtivos(S.forn));
+  return lista.map(f=>`<option value="${f.id}" ${String(selId)===String(f.id)?'selected':''}>${esc(f.nome)}${f.ativo===false?' (inativo)':''}</option>`).join('');
 }
 function abrirLanc(mode,id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
   const forn=mode==='forn',x=id?colLanc(mode).find(y=>y.id===id):null;
@@ -3643,22 +3761,85 @@ function togLanc(mode,id){
   syncLancCaixa(mode,x);salvar();render();summary();toast(x.status==='Pago'?'✅ Pago — saída lançada no caixa':'↩ Voltou para pendente');
 }
 function delLanc(mode,id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;confirmar('Excluir este lançamento?',()=>{const col=colLanc(mode),i=col.findIndex(y=>y.id===id);if(i>=0)col.splice(i,1);cxSync(`${mode}:${id}`,null);salvar();render();summary();toast('🗑 Excluído.');});}
-function abrirForn(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
+function abrirForn(id){if(!exigir(podeForn(),'Seu perfil não mexe no cadastro de fornecedores.'))return;
   const f=id?S.forn.find(x=>x.id===id):null;S.fnEdit=f?f.id:null;
   g('fnTitle').textContent=f?'Editar fornecedor':'Novo fornecedor';
-  g('fnNome').value=f?f.nome:'';g('fnDoc').value=f?f.doc:'';g('fnTel').value=f?f.tel:'';g('fnServ').value=f?f.serv:'';g('fnObs').value=f?f.obs:'';
+  g('fnCat').innerHTML=FORN_CATS.map(c=>`<option ${f&&f.categoria===c?'selected':''}>${c}</option>`).join('');
+  g('fnNome').value=f?f.nome:'';g('fnDoc').value=f?f.doc:'';g('fnTel').value=f?f.tel:'';g('fnContato').value=f?f.contato||'':'';g('fnEmail').value=f?f.email||'':'';g('fnPix').value=f?f.pix||'':'';g('fnCat').value=f?f.categoria||'Material':'Material';g('fnAtivo').value=f&&f.ativo===false?'0':'1';g('fnServ').value=f?f.serv:'';g('fnObs').value=f?f.obs:'';
   abrirM('modalForn');
 }
-function salvarForn(){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
+function salvarForn(){if(!exigir(podeForn(),'Seu perfil não mexe no cadastro de fornecedores.'))return;
   const nome=g('fnNome').value.trim();if(!nome){toast('⚠️ Informe o nome!');return;}
-  const d={nome,doc:g('fnDoc').value.trim(),tel:g('fnTel').value.trim(),serv:g('fnServ').value.trim(),obs:g('fnObs').value.trim()};
-  const f=S.fnEdit?S.forn.find(x=>x.id===S.fnEdit):null;
-  if(f){Object.assign(f,d);S.fpag.forEach(x=>{if(String(x.ref)===String(f.id))x.nome=f.nome;});}else S.forn.push({id:uid(),...d});
+  const d={nome,doc:g('fnDoc').value.trim(),tel:g('fnTel').value.trim(),contato:g('fnContato').value.trim(),email:g('fnEmail').value.trim(),pix:g('fnPix').value.trim(),categoria:g('fnCat').value,ativo:g('fnAtivo').value!=='0',serv:g('fnServ').value.trim(),obs:g('fnObs').value.trim()};
+  const f=S.fnEdit?S.forn.find(x=>x.id===S.fnEdit):null;const antes=f?JSON.parse(JSON.stringify(f)):null;
+  if(f){Object.assign(f,d);S.fpag.forEach(x=>{if(String(x.ref)===String(f.id))x.nome=f.nome;});registrarAuditoria('editar_fornecedor','fornecedor',nome,antes,f);}
+  else{const nf={id:uid(),...d};S.forn.push(nf);registrarAuditoria('cadastrar_fornecedor','fornecedor',nome,null,nf);}
   salvar();fechar('modalForn');render();toast('✅ Fornecedor salvo!');
 }
-function delForn(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;
+function delForn(id){if(!exigir(podeForn(),'Seu perfil não mexe no cadastro de fornecedores.'))return;
   if(S.fpag.some(x=>String(x.ref)===String(id))){toast('⚠️ Tem pagamentos lançados nesse fornecedor!');return;}
-  confirmar('Excluir este fornecedor?',()=>{S.forn=S.forn.filter(x=>x.id!==id);salvar();render();toast('🗑 Removido.');});
+  if(S.suprimentos.some(x=>(x.compra&&String(x.compra.fornecedorId)===String(id))||(x.cotacoes||[]).some(c=>String(c.fornecedorId)===String(id)))){toast('⚠️ Tem compras/cotações nesse fornecedor! Desative em vez de excluir.');return;}
+  const antes=S.forn.find(x=>x.id===id);
+  confirmar('Excluir este fornecedor do cadastro?',()=>{S.forn=S.forn.filter(x=>x.id!==id);registrarAuditoria('excluir_fornecedor','fornecedor',antes?antes.nome:String(id),antes,null);salvar();render();toast('🗑 Removido.');});
+}
+
+// ── Catálogo de itens/materiais (Suprimentos → Itens) ─────────────────
+function abrirItem(id){if(!exigir(papelPode(papelAtual(),'suprimentos'),'Seu perfil não mexe no catálogo de itens.'))return;
+  const it=id?S.itens.find(x=>x.id===id):null;S.itemEdit=it?it.id:null;
+  g('itTitle').textContent=it?'Editar item do catálogo':'Novo item do catálogo';
+  g('itUnidade').innerHTML=ITEM_UNIDADES.map(u=>`<option ${it&&it.unidade===u?'selected':''}>${u}</option>`).join('');
+  g('itCat').innerHTML=ITEM_CATS.map(c=>`<option ${it&&it.categoria===c?'selected':''}>${c}</option>`).join('');
+  g('itNome').value=it?it.nome:'';g('itUnidade').value=it?it.unidade||'un':'un';g('itCat').value=it?it.categoria||'Material':'Material';g('itPreco').value=it?it.precoRef||'':'';g('itAtivo').value=it&&it.ativo===false?'0':'1';g('itObs').value=it?it.obs||'':'';
+  abrirM('modalItem');
+}
+function salvarItem(){if(!exigir(papelPode(papelAtual(),'suprimentos'),'Seu perfil não mexe no catálogo de itens.'))return;
+  const nome=g('itNome').value.trim();if(!nome){toast('⚠️ Informe o nome do item!');return;}
+  const d={nome,unidade:g('itUnidade').value,categoria:g('itCat').value,precoRef:r2(num(g('itPreco').value)),ativo:g('itAtivo').value!=='0',obs:g('itObs').value.trim()};
+  const it=S.itemEdit?S.itens.find(x=>x.id===S.itemEdit):null;const antes=it?JSON.parse(JSON.stringify(it)):null;
+  if(it){Object.assign(it,d);registrarAuditoria('editar_item','item_catalogo',nome,antes,it);}
+  else{const ni={id:uid(),...d};S.itens.push(ni);registrarAuditoria('cadastrar_item','item_catalogo',nome,null,ni);}
+  salvar();fechar('modalItem');render();toast('✅ Item salvo no catálogo!');
+}
+function delItem(id){if(!exigir(papelPode(papelAtual(),'suprimentos'),'Seu perfil não mexe no catálogo de itens.'))return;
+  const antes=S.itens.find(x=>x.id===id);
+  confirmar('Excluir este item do catálogo? (solicitações antigas não mudam)',()=>{S.itens=S.itens.filter(x=>x.id!==id);registrarAuditoria('excluir_item','item_catalogo',antes?antes.nome:String(id),antes,null);salvar();render();toast('🗑 Item removido.');});
+}
+function itemOpts(selId){
+  return itensAtivos(S.itens).map(i=>`<option value="${i.id}" ${String(selId)===String(i.id)?'selected':''}>${esc(i.nome)} (${esc(i.unidade||'un')})</option>`).join('');
+}
+function suprItemSelMudou(){const it=itemPorId(S.itens,g('suprItemSel').value);if(it)g('suprUnidade').value=it.unidade||'un';}
+
+// ── Cadastro rápido (fornecedor/item) dentro dos fluxos de compra ────
+// Abre por cima do modal atual; ao salvar, cria no cadastro e JÁ seleciona
+// no campo de origem ('solicitacao' | 'cotacao' | 'compra').
+function abrirCadRapido(tipo,alvo){
+  if(!exigir(papelPode(papelAtual(),'suprimentos')||podeForn(),'Seu perfil não cadastra.'))return;
+  S.cadRapido={tipo,alvo};
+  g('crTitle').textContent=tipo==='item'?'⚡ Item rápido — catálogo':'⚡ Fornecedor rápido — cadastro';
+  g('crBody').innerHTML=tipo==='item'
+    ?`<div class="form-field"><label>Nome do item / material *</label><input id="crNome" type="text" placeholder="Ex.: Cimento CP-II 50kg"/></div>
+      <div class="form-row"><div class="form-field"><label>Unidade *</label><select id="crUnidade">${ITEM_UNIDADES.map(u=>`<option>${u}</option>`).join('')}</select></div><div class="form-field"><label>Categoria</label><select id="crCat">${ITEM_CATS.map(c=>`<option>${c}</option>`).join('')}</select></div></div>`
+    :`<div class="form-field"><label>Nome / razão social *</label><input id="crNome" type="text"/></div>
+      <div class="form-row"><div class="form-field"><label>CNPJ / CPF</label><input id="crDoc" type="text"/></div><div class="form-field"><label>Telefone</label><input id="crTel" type="tel"/></div></div>
+      <p class="hint">Cadastro mínimo: complete contato, Pix e categoria depois na aba <b>Fornecedores</b>.</p>`;
+  abrirM('modalCadRapido');setTimeout(()=>g('crNome')?.focus(),60);
+}
+function salvarCadRapido(){
+  const cr=S.cadRapido;if(!cr)return;
+  const nome=g('crNome').value.trim();if(!nome)return toast('⚠️ Informe o nome.');
+  if(cr.tipo==='item'){
+    const ni={id:uid(),nome,unidade:g('crUnidade').value,categoria:g('crCat').value,precoRef:0,ativo:true,obs:''};
+    S.itens.push(ni);registrarAuditoria('cadastrar_item','item_catalogo',nome+' (cadastro rápido)',null,ni);
+    salvar();fechar('modalCadRapido');
+    if(cr.alvo==='solicitacao'){g('suprItemSel').innerHTML=itemOpts(ni.id);g('suprUnidade').innerHTML=ITEM_UNIDADES.map(u=>`<option ${u===ni.unidade?'selected':''}>${u}</option>`).join('');}
+    toast('✅ Item cadastrado e selecionado!');
+  }else{
+    const nf={id:uid(),nome,doc:g('crDoc').value.trim(),tel:g('crTel').value.trim(),contato:'',email:'',pix:'',categoria:'Material',ativo:true,serv:'',obs:''};
+    S.forn.push(nf);registrarAuditoria('cadastrar_fornecedor','fornecedor',nome+' (cadastro rápido)',null,nf);
+    salvar();fechar('modalCadRapido');
+    const sel=g('saFornecedor');if(sel){sel.innerHTML=fornOpts(nf.id);sel.value=String(nf.id);}
+    toast('✅ Fornecedor cadastrado e selecionado!');
+  }
 }
 
 // ── Comprovantes (anexos) ─────────────────────────────────────
@@ -3682,28 +3863,32 @@ async function comprimir(file){
     return b&&b.size<file.size?b:file;
   }catch{return file;}
 }
-async function anexoSalvar(file){
+const anexoBucket=a=>(a&&a.bucket)||'comprovantes';
+const anexoCaminho=a=>(a&&(a.caminho||a.id))||'';
+async function anexoSalvar(file,opts){
   const blob=await comprimir(file);
   if(blob.size>8*1024*1024){toast('⚠️ Arquivo grande demais (máx. 8 MB)');return null;}
   const tipo=blob.type||file.type||'application/octet-stream',ext=tipo==='application/pdf'?'pdf':(tipo==='image/jpeg'?'jpg':(tipo.split('/')[1]||'bin'));
   const meta={id:`${uid()}.${ext}`,nome:file.name||('comprovante.'+ext),tipo,tam:blob.size};
+  if(opts&&opts.bucket){meta.bucket=opts.bucket;meta.caminho=((opts.caminhoBase||'documentos')+'/'+meta.id).replace(/[^a-zA-Z0-9/._-]/g,'_');}
   try{
-    if(S.nuvemAtiva){const {error}=await sb.storage.from('comprovantes').upload(meta.id,blob,{contentType:tipo,upsert:true});if(error)throw error;}
+    if(S.nuvemAtiva){const {error}=await sb.storage.from(anexoBucket(meta)).upload(anexoCaminho(meta),blob,{contentType:tipo,upsert:true});if(error)throw error;}
     else await IDB.put(meta.id,blob);
-  }catch(e){console.error(e);toast('❌ Não consegui guardar o comprovante');return null;}
+  }catch(e){console.error(e);toast('❌ Não consegui guardar o arquivo');return null;}
   return meta;
 }
 async function anexoBlob(a){
-  if(S.nuvemAtiva){try{const {data,error}=await sb.storage.from('comprovantes').download(a.id);if(!error&&data)return data;}catch{}}
+  if(!a)return null;
+  if(S.nuvemAtiva){try{const {data,error}=await sb.storage.from(anexoBucket(a)).download(anexoCaminho(a));if(!error&&data)return data;}catch{}}
   try{return await IDB.get(a.id)||null;}catch{return null;}
 }
 async function anexoRemover(a){
   if(!a)return;
-  try{if(S.nuvemAtiva)await sb.storage.from('comprovantes').remove([a.id]);}catch{}
+  try{if(S.nuvemAtiva)await sb.storage.from(anexoBucket(a)).remove([anexoCaminho(a)]);}catch{}
   try{await IDB.del(a.id);}catch{}
 }
 async function anexosParaNuvem(){ // sobe para a nuvem o que estava só neste aparelho
-  try{for(const k of await IDB.keys()){const b=await IDB.get(k);if(!b)continue;const {error}=await sb.storage.from('comprovantes').upload(k,b,{contentType:b.type,upsert:true});if(!error)await IDB.del(k);}}catch(e){console.error(e);}
+  try{for(const k of await IDB.keys()){const b=await IDB.get(k);if(!b)continue;const doc=(S.documentos||[]).find(d=>d.anexo&&d.anexo.id===k);const supr=(S.suprimentos||[]).find(x=>x.compra&&x.compra.nfAnexo&&x.compra.nfAnexo.id===k);const meta=doc?doc.anexo:(supr?supr.compra.nfAnexo:null);const bk=meta?anexoBucket(meta):'comprovantes',cam=meta?anexoCaminho(meta):k;const {error}=await sb.storage.from(bk).upload(cam,b,{contentType:b.type,upsert:true});if(!error)await IDB.del(k);}}catch(e){console.error(e);}
 }
 let _anexoUrl=null;
 async function verAnexo(a){
@@ -3717,6 +3902,7 @@ function blobParaDataURL(b){return new Promise((res,rej)=>{const r=new FileReade
 
 // ── Parcelados (acordos e contratos usam a mesma estrutura) ──
 S.acOpen={};S.ctOpen={};S.parcEdit=null;
+S.docEdit=null;S.docContrato=null;S.docBusca='';S.docCat='todas';
 const docDe=(k,id)=>(k==='acordo'?S.acordos:S.contratos).find(x=>x.id===id);
 const rotParc=(d,p)=>p.n===0?'Entrada':`${p.n}/${d.parcelas.filter(x=>x.n>0).length}`;
 const valParc=p=>p.pago&&p.valorPago!=null?p.valorPago:p.valor;
@@ -3858,16 +4044,20 @@ function renderContratos(){
   const sm=(arr,f)=>arr.reduce((s,x)=>s+f(x),0),noCic=arr=>{let t=0;arr.forEach(d=>d.parcelas.forEach(p=>{if(!p.pago&&p.venc<=c.fimISO)t+=p.valor;}));return t;};
   const bloco=(arr,rot)=>`<div class="mini-cards sf"><div class="mini-card navy"><div class="mc-label" style="color:rgba(255,255,255,.5)">${rot==='R'?'Contratado a receber':'Contratado a pagar'}</div><div class="mc-val gold">${fmtBRL(sm(arr,x=>x.total))}</div></div><div class="mini-card"><div class="mc-label">${rot==='R'?'Já recebido':'Já pago'}</div><div class="mc-val green">${fmtBRL(sm(arr,somaPago))}</div></div><div class="mini-card"><div class="mc-label">${rot==='R'?'Falta receber':'Falta pagar'}</div><div class="mc-val ${rot==='R'?'amber':'red'}">${fmtBRL(sm(arr,somaAberto))}</div></div></div><div style="font-size:10px;color:var(--muted);margin:-4px 0 12px">Até o fim do ciclo (${fmtData(c.fimISO)}): <strong>${fmtBRL(noCic(arr))}</strong> ${rot==='R'?'a receber':'a pagar'}</div>`;
   let h=`<div class="topbar-tab"><h2 class="sec-title">📑 Contratos</h2><button class="btn-sm gold" onclick="abrirContrato()">+ Novo contrato</button></div>`;
+  const alertasDoc=docsAlertas(S.documentos).filter(a=>{const ct=S.contratos.find(x=>String(x.id)===String(a.contratoId));return ct&&obraOk(ct.obra);});
+  if(alertasDoc.length)h+=`<div class="alert-panel"><b>⏰ Documentos vencidos ou vencendo em até 30 dias (${alertasDoc.length}):</b> ${alertasDoc.slice(0,8).map(a=>{const ct=S.contratos.find(x=>String(x.id)===String(a.contratoId));return `${a.alerta==='vencido'?'🔴':'🟡'} ${esc(a.titulo)} (${esc(ct?ct.nome:'')}) — ${a.alerta==='vencido'?'venceu em':'vence em'} ${fmtData(a.validade)}`;}).join(' · ')}</div>`;
+  h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><input type="text" placeholder="🔎 Buscar documento (título, observação, quem anexou)..." value="${esc(S.docBusca)}" onchange="S.docBusca=this.value;render()" style="flex:1;min-width:170px;border:1px solid var(--border);border-radius:8px;padding:8px"/><select onchange="S.docCat=this.value;render()" style="border:1px solid var(--border);border-radius:8px;padding:8px"><option value="todas" ${S.docCat==='todas'?'selected':''}>🗂 Todas as categorias</option>${DOC_CATS.map(([k,l])=>`<option value="${k}" ${S.docCat===k?'selected':''}>${l}</option>`).join('')}</select></div>`;
   if(R.length||!P.length)h+=bloco(R,'R');
   if(P.length)h+=bloco(P,'P');
   if(!l.length)return h+`<div class="empty">Nenhum contrato cadastrado.<br>Toque em <strong>+ Novo contrato</strong>: entrada + parcelas mensais.</div>`;
   l.forEach(d=>{
     const rec=d.direcao==='Receber',n=d.parcelas.filter(p=>p.n>0).length,ent=d.parcelas.find(p=>p.n===0),pago=somaPago(d),rest=somaAberto(d),pct=d.total>0?Math.min(100,Math.round(pago/d.total*100)):0,np=d.parcelas.filter(p=>p.pago).length;
     const prox=d.parcelas.filter(p=>!p.pago).sort((a,b)=>a.venc.localeCompare(b.venc))[0];
-    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(d.nome)} <span class="badge ${rec?'b-green':'b-red'}">${rec?'A receber':'A pagar'}</span></div><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(d.contraparte||'—')} · <span class="obra-tag">${esc(d.obra||GERAL)}</span></div></div><div class="lanc-val">${fmtBRL(d.total)}</div></div>
+    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(d.nome)} <span class="badge ${rec?'b-green':'b-red'}">${rec?'A receber':'A pagar'}</span> <span class="badge ${contratoStatusEfetivo(d)==='ativo'?'b-blue':contratoStatusEfetivo(d)==='suspenso'?'b-amber':'b-gray'}">${CONTRATO_STATUS_LBL[contratoStatusEfetivo(d)]}</span></div><div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(d.contraparte||'—')} · <span class="obra-tag">${esc(d.obra||GERAL)}</span>${d.objeto?' · '+esc(d.objeto):''}${(d.vigInicio||d.vigFim)?`<br>📅 Vigência: ${d.vigInicio?fmtData(d.vigInicio):'...'} a ${d.vigFim?fmtData(d.vigFim):'...'}`:''}${d.responsavel?`<br>👤 Responsável: ${esc(d.responsavel)}`:''}</div></div><div class="lanc-val">${fmtBRL(d.total)}</div></div>
     <div class="kv"><div>Entrada<b>${ent?fmtBRL(ent.valor):'—'}</b></div><div>Parcelas<b>${n?`${n}× ${fmtBRL(d.parcelas.find(p=>p.n>0)?.valor||0)}`:'—'}</b></div><div>Quitadas<b>${np}/${d.parcelas.length}</b></div><div>${rec?'Recebido':'Pago'}<b class="green">${fmtBRL(pago)}</b></div><div>Falta<b class="${rest>0?(rec?'gold':'red'):'green'}">${fmtBRL(rest)}</b></div><div>Próxima<b>${prox?`${rotParc(d,prox)} · ${fmtData(prox.venc)}`:'—'}</b></div></div>
     <div class="prog"><div style="width:${pct}%"></div></div>
     ${d.obs?`<div style="font-size:10px;color:var(--muted);margin-top:8px">📝 ${esc(d.obs)}</div>`:''}
+    ${docsContratoHtml(d)}
     <details class="parc" ${S.ctOpen[d.id]?'open':''} ontoggle="S.ctOpen[${d.id}]=this.open"><summary>Relação de parcelas (${d.parcelas.length})</summary>${parcRowsHtml('contrato',d)}</details>
     <div class="lanc-actions"><button class="btn-sm navy" onclick="abrirContrato(${d.id})">✏️ Editar</button><button class="btn-sm purple" onclick="relatorioParcelado('contrato',${d.id})">🖨 Relatório</button><button class="btn-sm red" onclick="delContrato(${d.id})">🗑</button></div></div>`;
   });
@@ -3888,6 +4078,7 @@ function abrirContrato(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consu
   g('ctTitle').textContent=d?'Editar contrato':'Novo contrato';
   g('ctNome').value=d?d.nome:'';g('ctContraparte').value=d?(d.contraparte||''):'';g('ctDirecao').value=d?d.direcao:'Receber';
   g('ctObra').innerHTML=obraOpts(d?d.obra:(S.obra!=='Todas'?S.obra:GERAL));g('ctObs').value=d?(d.obs||''):'';
+  g('ctObjeto').value=d?(d.objeto||''):'';g('ctVigIni').value=d?(d.vigInicio||''):'';g('ctVigFim').value=d?(d.vigFim||''):'';g('ctStatus').value=d?contratoStatusEfetivo(d):'ativo';g('ctResp').value=d?(d.responsavel||''):'';
   const ent=d?d.parcelas.find(p=>p.n===0):null,num1=d?d.parcelas.filter(p=>p.n>0):[];
   g('ctTotal').value=d?d.total:'';g('ctEntrada').value=d?(ent?ent.valor:0):'';g('ctDataEnt').value=ent?ent.venc:hoje();
   g('ctN').value=d?num1.length:10;g('ctParc').value=d?(num1[0]?.valor||''):'';g('ctVenc1').value=d?(num1[0]?.venc||''):'';
@@ -3917,12 +4108,69 @@ function salvarContrato(){if(!exigir(ehFinanceiro(),'Seu perfil é só de consul
     if(ent>0)parcelas.push(mk(0,dEnt,ent,entPaga));
     for(let i=0;i<n;i++)parcelas.push(mk(i+1,addMes(v1,i),i===n-1?(n===1?r2(total-ent):ult):parc,i<ja));
   }
-  const dados={nome,contraparte:g('ctContraparte').value.trim(),direcao:g('ctDirecao').value,obra:g('ctObra').value,obs:g('ctObs').value.trim(),total,parcelas};
+  const dados={nome,contraparte:g('ctContraparte').value.trim(),direcao:g('ctDirecao').value,obra:g('ctObra').value,obs:g('ctObs').value.trim(),objeto:g('ctObjeto').value.trim(),vigInicio:g('ctVigIni').value,vigFim:g('ctVigFim').value,status:g('ctStatus').value,responsavel:g('ctResp').value.trim(),total,parcelas};
+  const antesCt=d?JSON.parse(JSON.stringify(d)):null;
   let alvo=d;if(d)Object.assign(d,dados);else{alvo={id:uid(),...dados};S.contratos.push(alvo);}
+  registrarAuditoria(antesCt?'editar_contrato':'criar_contrato','contrato',`${nome} · ${alvo.obra||''}`,antesCt,alvo);
   alvo.parcelas.forEach(p=>syncParcCaixa('contrato',alvo,p));
   salvar();fechar('modalCt');render();summary();toast('✅ Contrato salvo!');
 }
-function delContrato(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;confirmar('Excluir este contrato, os lançamentos dele no caixa e os comprovantes?',async()=>{const d=S.contratos.find(x=>x.id===id);if(d)for(const p of d.parcelas)await anexoRemover(p.anexo);S.contratos=S.contratos.filter(x=>x.id!==id);cxRemover(`contrato:${id}:`);salvar();render();summary();toast('🗑 Contrato excluído.');});}
+function delContrato(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consulta/ponto.'))return;confirmar('Excluir este contrato, os lançamentos dele no caixa, os comprovantes e TODOS os documentos da central?',async()=>{const d=S.contratos.find(x=>x.id===id);if(d)for(const p of d.parcelas)await anexoRemover(p.anexo);for(const doc of S.documentos.filter(x=>String(x.contratoId)===String(id)))await anexoRemover(doc.anexo);S.documentos=S.documentos.filter(x=>String(x.contratoId)!==String(id));S.contratos=S.contratos.filter(x=>x.id!==id);cxRemover(`contrato:${id}:`);registrarAuditoria('excluir_contrato','contrato',d?d.nome:String(id),d,null);salvar();render();summary();toast('🗑 Contrato excluído.');});}
+
+// ── Central de documentos do contrato ─────────────────────────
+const contratoOpts=sel=>`<option value="">Sem contrato vinculado</option>`+S.contratos.map(c=>`<option value="${c.id}" ${String(sel||'')===String(c.id)?'selected':''}>${esc(c.nome)} (${esc(c.obra||GERAL)})</option>`).join('');
+function docsContratoHtml(d){
+  const reais=docsFiltrar(S.documentos,{contratoId:d.id,categoria:S.docCat,busca:S.docBusca});
+  const virt=[...docsVirtuaisNF(S.nfs,d.id),...docsVirtuaisFinanceiro(S.contas,S.boletos,d.id)]
+    .filter(v=>(S.docCat==='todas'||v.categoria===S.docCat)&&(!S.docBusca||(v.titulo+' '+(v.obs||'')).toLowerCase().includes(S.docBusca.toLowerCase())));
+  let h=`<div class="sec-sub" style="margin-top:12px">🗂 Central de documentos <button class="btn-sm gold" style="float:right" onclick="abrirDoc(${d.id})">+ Documento</button></div>`;
+  let algum=false;
+  DOC_CATS.map(c=>c[0]).filter(k=>S.docCat==='todas'||k===S.docCat).forEach(k=>{
+    const rs=reais.filter(x=>x.categoria===k),vs=virt.filter(x=>x.categoria===k);
+    if(!rs.length&&!vs.length)return;algum=true;
+    h+=`<div style="font-size:11px;font-weight:700;margin:8px 0 4px">${docCatLabel(k)} <span style="color:var(--muted);font-weight:400">(${rs.length+vs.length})</span></div>`;
+    rs.forEach(doc=>{const st=docValidadeStatus(doc.validade);
+      h+=`<div class="parc-row"><span class="grow">📎 <b>${esc(doc.titulo)}</b>${st==='vencido'?` <span class="badge b-red">validade vencida ${fmtData(doc.validade)}</span>`:st==='vencendo'?` <span class="badge b-amber">vence ${fmtData(doc.validade)}</span>`:''}<br><small style="color:var(--muted)">${doc.data?fmtData(doc.data):''}${doc.validade?' · válido até '+fmtData(doc.validade):''}${doc.por?' · anexado por '+esc(doc.por):''}${doc.obs?' · '+esc(doc.obs):''}</small></span>${doc.anexo?`<button class="btn-sm navy" onclick="verAnexoDoc(${doc.id})">📎 Ver</button>`:''}<button class="btn-sm navy" onclick="abrirDoc(${d.id},${doc.id})">✏️</button>${ehDono()?`<button class="btn-sm red" onclick="delDoc(${doc.id})">🗑</button>`:''}</div>`;});
+    vs.forEach(v=>{
+      h+=`<div class="parc-row"><span class="grow">🔗 <b>${esc(v.titulo)}</b> <span class="badge b-gray">${v.origem==='nf'?'registrada em Notas Fiscais':'registrado no Financeiro'}</span><br><small style="color:var(--muted)">${v.data?fmtData(v.data):''}${v.valor?' · '+fmtBRL(v.valor):''}${v.obs?' · '+esc(v.obs):''}</small></span>${v.anexo?`<button class="btn-sm navy" onclick="verAnexoVirtual('${v.origem}',${v.refId})">📎 Ver</button>`:''}</div>`;});
+  });
+  if(!algum)h+=`<div style="font-size:11px;color:var(--muted)">Nenhum documento ${(S.docBusca||S.docCat!=='todas')?'no filtro atual':'ainda'}. Toque em <strong>+ Documento</strong> para anexar: contrato assinado, RT/ART, documentos de segurança, CTPS, ASO, notas e boletos deste contrato.</div>`;
+  return h;
+}
+function verAnexoDoc(id){const d=S.documentos.find(x=>x.id===id);if(d&&d.anexo)verAnexo(d.anexo);}
+function verAnexoVirtual(origem,refId){
+  if(origem==='nf')return verAnexoNF(refId);
+  if(origem==='boleto')return bolVer(refId,'anexoBoleto');
+}
+function abrirDoc(contratoId,docId){
+  if(!exigir(ehFinanceiro(),'Só dono/financeiro anexa documentos.'))return;
+  const doc=docId?S.documentos.find(x=>x.id===docId):null;S.docEdit=doc?doc.id:null;S.docContrato=contratoId;
+  const ct=S.contratos.find(x=>String(x.id)===String(contratoId));
+  g('docTitle').textContent=(doc?'Editar documento':'Novo documento')+(ct?' — '+ct.nome:'');
+  g('docTitulo').value=doc?doc.titulo:'';g('docCategoria').value=doc?doc.categoria:'contrato';
+  g('docData').value=doc?(doc.data||hoje()):hoje();g('docValidade').value=doc?(doc.validade||''):'';g('docObs').value=doc?(doc.obs||''):'';g('docFile').value='';
+  g('docAnexoAtual').innerHTML=doc&&doc.anexo?`📎 Anexo atual: <strong>${esc(doc.anexo.nome)}</strong> — escolher outro arquivo substitui o atual.`:'';
+  abrirM('modalDoc');
+}
+async function salvarDoc(){
+  if(!exigir(ehFinanceiro(),'Só dono/financeiro anexa documentos.'))return;
+  const titulo=g('docTitulo').value.trim();if(!titulo){toast('⚠️ Informe o título do documento!');return;}
+  const doc=S.docEdit?S.documentos.find(x=>x.id===S.docEdit):null;const antes=doc?JSON.parse(JSON.stringify(doc)):null;
+  let anexo=doc?doc.anexo||null:null;const file=g('docFile').files&&g('docFile').files[0];
+  if(file){const meta=await anexoSalvar(file,{bucket:'documentos',caminhoBase:`contrato-${S.docContrato}/${g('docCategoria').value}`});if(!meta)return;if(anexo)await anexoRemover(anexo);anexo=meta;}
+  const dados={contratoId:S.docContrato,titulo,categoria:g('docCategoria').value,data:g('docData').value||hoje(),validade:g('docValidade').value||'',obs:g('docObs').value.trim(),anexo};
+  let alvo=doc;
+  if(doc)Object.assign(doc,dados);else{alvo={id:uid(),por:(S.usuarioAtual&&S.usuarioAtual.nome)||S.email||'',criadoEm:new Date().toISOString(),...dados};S.documentos.push(alvo);}
+  const ct=S.contratos.find(x=>String(x.id)===String(S.docContrato));
+  registrarAuditoria(antes?'editar_documento':'anexar_documento','documento',`${titulo} · ${docCatLabel(alvo.categoria)}${ct?' · '+ct.nome:''}`,antes,alvo);
+  salvar();fechar('modalDoc');S.docEdit=null;render();toast('✅ Documento salvo!');
+}
+function delDoc(id){
+  if(!exigir(ehDono(),'Só o dono exclui documento.'))return;
+  const doc=S.documentos.find(x=>x.id===id);if(!doc)return;
+  confirmar(`Excluir o documento <strong>${esc(doc.titulo)}</strong> e o arquivo anexado?`,async()=>{await anexoRemover(doc.anexo);S.documentos=S.documentos.filter(x=>x.id!==id);registrarAuditoria('excluir_documento','documento',doc.titulo,doc,null);salvar();render();toast('🗑 Documento excluído.');});
+}
+
 function listaParceladosPDF(kind){
   const l=(kind==='acordo'?S.acordos:S.contratos).filter(a=>obraOk(a.obra));if(!l.length){toast('Nada cadastrado!');return;}
   let T=0,P=0;
@@ -4011,7 +4259,7 @@ function abrirBoleto(id){if(!exigir(ehFinanceiro(),'Seu perfil é só de consult
   g('bolForn').value=b?b.fornecedor:'';g('bolDesc').value=b?b.descricao:'';
   g('bolObra').innerHTML=obraOpts(b?b.obra:(S.obra!=='Todas'?S.obra:GERAL));
   g('bolVenc').value=b?b.venc:hoje();g('bolValor').value=b?b.valor:'';g('bolAviso').value=b?(b.aviso??3):3;
-  g('bolNF').value=b?(b.nf||''):'';g('bolCodigo').value=b?(b.codigo||''):'';g('bolObs').value=b?(b.obs||''):'';
+  g('bolNF').value=b?(b.nf||''):'';g('bolCodigo').value=b?(b.codigo||''):'';g('bolContrato').innerHTML=contratoOpts(b?b.contratoId:null);g('bolObs').value=b?(b.obs||''):'';
   g('bolQtd').value=1;g('bolQtdRow').style.display=b?'none':'block';
   g('bolStatus').value=b?b.status:'Pendente';g('bolDataPag').value=b&&b.dataPag?b.dataPag:hoje();g('bolValorPago').value=b&&b.valorPago!=null?b.valorPago:'';
   g('bolPagoRow').style.display=b?'flex':'none';
@@ -4027,7 +4275,7 @@ async function salvarBoleto(){if(!exigir(ehFinanceiro(),'Seu perfil é só de co
   const e=S.bolEdit,b=e.id?S.boletos.find(x=>x.id===e.id):null;
   const fornecedor=g('bolForn').value.trim(),valor=r2(num(g('bolValor').value)),venc=g('bolVenc').value;
   if(!fornecedor||!venc||valor<=0){toast('⚠️ Informe fornecedor, vencimento e valor!');return;}
-  const base={fornecedor,descricao:g('bolDesc').value.trim(),obra:g('bolObra').value,venc,valor,aviso:+g('bolAviso').value,nf:g('bolNF').value.trim(),codigo:g('bolCodigo').value.trim(),obs:g('bolObs').value.trim()};
+  const base={fornecedor,descricao:g('bolDesc').value.trim(),obra:g('bolObra').value,venc,valor,aviso:+g('bolAviso').value,nf:g('bolNF').value.trim(),codigo:g('bolCodigo').value.trim(),contratoId:g('bolContrato').value?+g('bolContrato').value:null,obs:g('bolObs').value.trim()};
   let ab=b?b.anexoBoleto||null:null,an=b?b.anexoNF||null:null;
   if(e.remBol&&ab){await anexoRemover(ab);ab=null;}
   if(e.remNf&&an){await anexoRemover(an);an=null;}
@@ -4137,7 +4385,7 @@ function salvarImpostosCfg(){if(!exigir(ehFinanceiro()))return;RET_KEYS.forEach(
 function baixarArquivo(nome,conteudo,tipo){const b=new Blob([conteudo],{type:tipo}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function exportarBackup(){
   if(!exigir(ehFinanceiro(),'Só financeiro ou dono exporta backup.'))return;
-  const d={versao:3,confirmacoes:S.confirmacoes,fechamentos:S.fechamentos,auditoria:S.auditoria,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,motivos:S.motivos,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,contratos:S.contratos,boletos:S.boletos,forn:S.forn,fpag:S.fpag,custos:S.custos,caixa:S.caixa,contas:S.contas,suprimentos:S.suprimentos,equipamentos:S.equipamentos,equipMovs:S.equipMovs,equipCtrl:S.equipCtrl,cfg:S.cfg};
+  const d={versao:3,confirmacoes:S.confirmacoes,fechamentos:S.fechamentos,auditoria:S.auditoria,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,motivos:S.motivos,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,contratos:S.contratos,documentos:S.documentos,boletos:S.boletos,forn:S.forn,itens:S.itens,fpag:S.fpag,custos:S.custos,caixa:S.caixa,contas:S.contas,suprimentos:S.suprimentos,equipamentos:S.equipamentos,equipMovs:S.equipMovs,equipCtrl:S.equipCtrl,cfg:S.cfg};
   baixarArquivo(`GestaoZeno_backup_${hoje()}.json`,JSON.stringify(d),'application/json');toast('💾 Backup baixado!');
 }
 function importarBackup(inp){
@@ -4146,7 +4394,7 @@ function importarBackup(inp){
   r.onload=()=>{let d;try{d=JSON.parse(r.result);if(!d||!Array.isArray(d.funcs)||!Array.isArray(d.obras))throw 0;}catch{toast('❌ Arquivo de backup inválido');inp.value='';return;}
     confirmar('Restaurar o backup <strong>substitui todos os dados</strong> atuais. Continuar?',()=>{
       S.obras=d.obras;S.funcs=d.funcs;S.registros=d.registros||{};S.motivos=d.motivos||{};S.pagamentos=d.pagamentos||{};S.ocorrencias=d.ocorrencias||{};
-      S.nfs=d.nfs||[];S.confirmacoes=d.confirmacoes||{};S.fechamentos=d.fechamentos||{};S.auditoria=d.auditoria||S.auditoria;S.acordos=d.acordos||[];S.contratos=d.contratos||[];S.boletos=d.boletos||[];S.forn=d.forn||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];S.contas=d.contas||[];S.suprimentos=d.suprimentos||[];S.equipamentos=d.equipamentos||[];S.equipMovs=d.equipMovs||[];S.equipCtrl=d.equipCtrl||null;
+      S.nfs=d.nfs||[];S.confirmacoes=d.confirmacoes||{};S.fechamentos=d.fechamentos||{};S.auditoria=d.auditoria||S.auditoria;S.acordos=d.acordos||[];S.contratos=d.contratos||[];S.documentos=d.documentos||[];S.boletos=d.boletos||[];S.forn=d.forn||[];S.itens=d.itens||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];S.contas=d.contas||[];S.suprimentos=d.suprimentos||[];S.equipamentos=d.equipamentos||[];S.equipMovs=d.equipMovs||[];S.equipCtrl=d.equipCtrl||null;
       if(d.cfg)S.cfg={...CFG_DEF,...d.cfg,ret:{...CFG_DEF.ret,...(d.cfg.ret||{})}};
       normalizarDados();registrarAuditoria('importar_backup','sistema','Backup restaurado');salvar();montarSelMes();atualizarSelObra();render();summary();toast('✅ Backup restaurado!');});
     inp.value='';};
@@ -4165,6 +4413,33 @@ const SUPR_STATUS_LBL={solicitado:'📝 Solicitado',cotando:'🔎 Cotando',aguar
 const EQUIP_ESTADOS=['Bom','Regular','Em manutenção','Quebrado','Baixado'];
 const EQUIP_LOCAL_DEPOSITO='Depósito';
 const ZENO_EQUIP='Zeno Equipamentos e Locações';
+const ZENO_CNPJ='63.505.862/0001-96'; // CNPJ da ZENO Construtora — comprador padrão nas NFs de compra
+// ── Cadastro base das compras (20/12/2026): fornecedor e item são CADASTRO ──
+// Compra nova não aceita fornecedor digitado livre: escolhe do cadastro de
+// fornecedores (chave forn:) e o material do catálogo de itens (chave item:).
+const FORN_CATS=['Material','Equipamento','Serviço','Alimentação','Combustível','Outros'];
+const ITEM_UNIDADES=['un','saco','m','m²','m³','kg','L','cx','pct','par','jogo','rolo'];
+const ITEM_CATS=['Material','Ferramenta','Equipamento','EPI','Serviço','Outros'];
+function nomeNorm(s){return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function fornPorId(forn,id){return (forn||[]).find(f=>String(f.id)===String(id))||null;}
+function fornPorNome(forn,nome){const n=nomeNorm(nome);if(!n)return null;return (forn||[]).find(f=>nomeNorm(f.nome)===n)||null;}
+function fornAtivos(forn){return (forn||[]).filter(f=>f.ativo!==false);}
+// Nome canônico p/ relatórios: pelo fornecedorId; sem id (registro antigo),
+// casa pelo nome no cadastro; sem cadastro, mantém o nome gravado.
+function fornNomeCanon(reg,forn){
+  if(!reg)return '';
+  if(reg.fornecedorId!=null&&reg.fornecedorId!==''){const f=fornPorId(forn,reg.fornecedorId);if(f)return f.nome;}
+  const f=fornPorNome(forn,reg.fornecedor);return f?f.nome:(reg.fornecedor||'');
+}
+function itemPorId(itens,id){return (itens||[]).find(i=>String(i.id)===String(id))||null;}
+function itensAtivos(itens){return (itens||[]).filter(i=>i.ativo!==false);}
+// Compra nova exige fornecedor CADASTRADO e ativo (id válido no cadastro).
+function suprValidarFornecedorCompra(compra,forn){
+  const e=[];compra=compra||{};
+  if(compra.fornecedorId==null||compra.fornecedorId==='')e.push('Escolha o fornecedor no cadastro (compra nova não aceita fornecedor digitado livre).');
+  else{const f=fornPorId(forn,compra.fornecedorId);if(!f)e.push('Fornecedor não está no cadastro. Cadastre antes de concluir a compra.');else if(f.ativo===false)e.push('Fornecedor inativo no cadastro. Reative ou escolha outro.');}
+  return e;
+}
 function contaBaixado(c){return r2((c.baixas||[]).reduce((s,b)=>s+num(b.valor),0));}
 function contaSaldo(c){return c.cancelada?0:r2(Math.max(0,num(c.valor)-contaBaixado(c)));}
 function contaStatus(c,hojeISO){
@@ -4211,19 +4486,51 @@ function suprPodeAprovar(papel,valor,limite){
 }
 const SUPR_TRANSICOES={solicitado:['cotando','aguardando_aprovacao','cancelado'],cotando:['aguardando_aprovacao','cancelado'],aguardando_aprovacao:['aprovado','cotando','cancelado'],aprovado:['comprado','cancelado'],comprado:['entregue'],entregue:[],cancelado:[]};
 function suprTransicaoOk(de,para){return (SUPR_TRANSICOES[de]||[]).includes(para);}
-function suprRelatorio(itens,mes){
+function suprRelatorio(itens,mes,forn){
   const comprados=(itens||[]).filter(x=>x.compra&&(!mes||(x.compra.data||'').slice(0,7)===mes));
   const porObra={},porFornecedor={};let total=0;
-  comprados.forEach(x=>{const v=num(x.compra.valor);total=r2(total+v);porObra[x.obra||GERAL]=r2((porObra[x.obra||GERAL]||0)+v);const f=x.compra.fornecedor||'—';porFornecedor[f]=r2((porFornecedor[f]||0)+v);});
+  comprados.forEach(x=>{const v=num(x.compra.valor);total=r2(total+v);porObra[x.obra||GERAL]=r2((porObra[x.obra||GERAL]||0)+v);const f=fornNomeCanon(x.compra,forn)||'—';porFornecedor[f]=r2((porFornecedor[f]||0)+v);});
   return{comprados,total,porObra,porFornecedor};
+}
+// Compra de suprimentos SÓ com nota fiscal (nada de cupom — regra do Tadeu,
+// 20/12/2026): número, data de emissão, fornecedor, valor e o ANEXO da NF
+// são obrigatórios. Retorna a lista de erros (vazia = pode concluir).
+function suprValidarCompraNF(c){
+  const e=[];c=c||{};
+  if(!String(c.fornecedor||'').trim())e.push('Informe o fornecedor da nota fiscal.');
+  if(!String(c.nota||'').trim())e.push('Informe o número da nota fiscal.');
+  if(!c.dataEmissaoNF)e.push('Informe a data de emissão da nota fiscal.');
+  if(!(num(c.valor)>0))e.push('Informe o valor total da nota fiscal.');
+  if(!c.nfAnexo)e.push('Anexe a nota fiscal (foto ou PDF) — compra só com nota fiscal, sem cupom.');
+  return e;
+}
+// Lista de notas fiscais de compra (uma por solicitação comprada), com
+// filtro por mês da emissão da NF (mes '' = todas). Obra destino = entrega
+// quando já entregue, senão a obra da solicitação.
+function suprNotasFiscaisCompra(itens,mes,forn){
+  const lista=[];
+  (itens||[]).forEach(x=>{
+    if(!x.compra)return;
+    const dataNF=x.compra.dataEmissaoNF||x.compra.data||'';
+    if(mes&&dataNF.slice(0,7)!==mes)return;
+    lista.push({itemId:x.id,item:x.item||'',obra:x.obra||GERAL,destino:(x.entrega&&x.entrega.local)||x.obra||GERAL,
+      fornecedor:fornNomeCanon(x.compra,forn),fornecedorId:x.compra.fornecedorId??null,numero:x.compra.nota||'',dataEmissaoNF:dataNF,valor:r2(num(x.compra.valor)),
+      cnpjComprador:x.compra.cnpjComprador||ZENO_CNPJ,anexo:x.compra.nfAnexo||null});
+  });
+  lista.sort((a,b)=>(a.dataEmissaoNF||'').localeCompare(b.dataEmissaoNF||''));
+  return{lista,total:r2(lista.reduce((s,n)=>s+n.valor,0))};
 }
 // Equipamentos: dias em cada obra dentro do mês, a partir das movimentações.
 // Movimentação: {equipId,tipo,data,de,para,responsavel}. Local antes da 1ª
 // movimentação = equip.localInicial (ou Depósito). Saiu dia 1 e voltou dia 11
 // = 10 dias na obra. Custo = valor mensal/30 × dias, teto no valor mensal.
+// Transferência de romaneio (líder/suprimentos) nasce 'aguardando' e NÃO
+// conta: só movimenta local/custo depois do ok (status 'confirmada').
+// Movimentações antigas/diretas (sem status) valem na hora, como sempre.
+function equipMovEfetiva(m){return m&&m.status!=='aguardando';}
 function equipDiasPorObra(equip,movs,mes){
   const [y,m]=mes.split('-').map(Number),ini=mes+'-01',fimExcl=iso(new Date(y,m,1));
-  const lista=(movs||[]).filter(x=>String(x.equipId)===String(equip.id)).sort((a,b)=>a.data.localeCompare(b.data)||String(a.id).localeCompare(String(b.id)));
+  const lista=(movs||[]).filter(x=>String(x.equipId)===String(equip.id)&&equipMovEfetiva(x)).sort((a,b)=>a.data.localeCompare(b.data)||String(a.id).localeCompare(String(b.id)));
   let local=equip.localInicial||EQUIP_LOCAL_DEPOSITO;
   lista.forEach(x=>{if(x.data<ini)local=x.para||local;});
   const dias={};let cursor=ini;
@@ -4246,6 +4553,90 @@ function equipFechamentoMes(equips,movs,mes){
   });
   return Object.values(porObra).sort((a,b)=>a.obra.localeCompare(b.obra));
 }
+// ── Carga inicial da planilha Controle_Equipamentos_Zeno.xlsx ──
+// 90 equipamentos INDIVIDUAIS (um registro por item, com número de
+// patrimônio) nas obras da planilha. Preço = aluguel mensal unitário.
+// Estado padrão 'Bom' (padrão do app); 'novo' da planilha vira Bom com a
+// observação registrada, e 'velho' vira Regular com observação — os
+// estados do app são Bom/Regular/Em manutenção/Quebrado/Baixado.
+// Idempotente: item gerado leva origem 'planilha-carga'; se já houver
+// qualquer um, a carga não roda de novo (além da marca em cfg).
+const EQUIP_CARGA_PLANILHA=[
+ {nome:'Andaime',preco:10,itens:[
+  {obra:'New Jersey',qtd:12,obs:''},
+  {obra:'Elza',qtd:12,obs:'Plataformas regadas'},
+  {obra:'Ponta da Areia',qtd:6,obs:''},
+  {obra:'Monte Carlo',qtd:12,obs:''}]},
+ {nome:'Plataforma',preco:25,itens:[
+  {obra:'New Jersey',qtd:4,obs:''},
+  {obra:'Elza',qtd:3,obs:'Plataformas regadas'},
+  {obra:'Ponta da Areia',qtd:1,obs:''},
+  {obra:'Monte Carlo',qtd:1,obs:''}]},
+ {nome:'Escora metálica',preco:7,itens:[
+  {obra:'New Jersey',qtd:13,obs:''}]},
+ {nome:'Martelete',preco:350,itens:[
+  {obra:'New Jersey',qtd:1,obs:''},
+  {obra:'Mikonos',qtd:1,obs:''},
+  {obra:'Córdoba',qtd:1,obs:'Martelete novo',estados:['novo']}]},
+ {nome:'Makita (serra mármore)',preco:200,itens:[
+  {obra:'Ponta da Areia',qtd:2,obs:''},
+  {obra:'Córdoba',qtd:1,obs:''}]},
+ {nome:'Balança 4 m',preco:850,itens:[
+  {obra:'Ponta da Areia',qtd:2,obs:'1 balança de 4 m nova',estados:['novo','bom']},
+  {obra:'Mikonos',qtd:1,obs:'Balança 4 m nova; 3 m e 2 m velhas',estados:['novo']}]},
+ {nome:'Balança 3 m',preco:750,itens:[
+  {obra:'Mikonos',qtd:1,obs:'Balança 4 m nova; 3 m e 2 m velhas',estados:['velho']}]},
+ {nome:'Balança 2 m',preco:750,itens:[
+  {obra:'Mikonos',qtd:1,obs:'Balança 4 m nova; 3 m e 2 m velhas',estados:['velho']}]},
+ {nome:'Cadeirinha',preco:400,itens:[
+  {obra:'New Jersey',qtd:3,obs:''},
+  {obra:'Mota Machado',qtd:3,obs:''},
+  {obra:'Alto dos Franceses',qtd:4,obs:''},
+  {obra:'Delman',qtd:2,obs:''},
+  {obra:'Monte Carlo',qtd:2,obs:''},
+  {obra:'Bela Vista',qtd:1,obs:''}]}];
+const EQUIP_CARGA_OBRAS=[...new Set(EQUIP_CARGA_PLANILHA.flatMap(c=>c.itens.map(i=>i.obra)))];
+function equipPrefixoCategoria(categoria){
+  const c=String(categoria||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(c.includes('balanca'))return c.includes('4')?'B40':c.includes('3')?'B30':c.includes('2')?'B20':'BAL';
+  if(c.includes('andaime'))return 'AND';
+  if(c.includes('plataforma'))return 'PLA';
+  if(c.includes('escora'))return 'ESC';
+  if(c.includes('martelete'))return 'MAR';
+  if(c.includes('makita')||c.includes('serra'))return 'MAK';
+  if(c.includes('cadeirinha'))return 'CAD';
+  const letras=c.replace(/[^a-z0-9]/g,'').slice(0,3).toUpperCase();
+  return letras||'EQ';
+}
+function equipProximoCodigo(equips,categoria){
+  const p=equipPrefixoCategoria(categoria);let maior=0;
+  (equips||[]).forEach(e=>{const m=new RegExp('^'+p+'-(\\d+)$').exec(String(e.codigo||'').trim().toUpperCase());if(m)maior=Math.max(maior,parseInt(m[1],10));});
+  return p+'-'+String(maior+1).padStart(3,'0');
+}
+function equipCodigoDuplicado(equips,codigo,ignorarId){
+  const c=String(codigo||'').trim().toUpperCase();if(!c)return false;
+  return (equips||[]).some(e=>String(e.id)!==String(ignorarId??'')&&String(e.codigo||'').trim().toUpperCase()===c);
+}
+function equipGerarCargaPlanilha(existentes,novoId){
+  existentes=existentes||[];
+  if(existentes.some(e=>e.origem==='planilha-carga'))return{jaFeita:true,novos:[],totalItens:0,totalMensal:0,porObra:{}};
+  const base=[...existentes],novos=[];
+  EQUIP_CARGA_PLANILHA.forEach(cat=>{
+    cat.itens.forEach(it=>{
+      for(let i=0;i<it.qtd;i++){
+        const codigo=equipProximoCodigo(base,cat.nome);
+        const est=(it.estados&&it.estados[i])||'bom',novo=est==='novo',velho=est==='velho';
+        const e={id:novoId(),nome:cat.nome,codigo,categoria:cat.nome,marcaModelo:'',serie:'',dataCompra:'',valorCompra:0,
+          custoMensal:cat.preco,estado:velho?'Regular':'Bom',foto:null,fotoPlaca:null,localInicial:it.obra,localAtual:it.obra,
+          obs:[it.obs||'',novo?'Novo (conforme planilha)':velho?'Velho (conforme planilha)':''].filter(Boolean).join(' · '),
+          origem:'planilha-carga'};
+        base.push(e);novos.push(e);
+      }
+    });
+  });
+  const porObra={};novos.forEach(e=>{porObra[e.localAtual]=r2((porObra[e.localAtual]||0)+num(e.custoMensal));});
+  return{jaFeita:false,novos,totalItens:novos.length,totalMensal:r2(novos.reduce((s,e)=>s+num(e.custoMensal),0)),porObra};
+}
 // Importação CSV da planilha de equipamentos do Tadeu:
 // nome;categoria;valor compra;custo mensal;local  (cabeçalho opcional,
 // separador ; ou tab, decimal com vírgula ou ponto)
@@ -4260,13 +4651,89 @@ function equipParseCSV(texto){
   });
   return out;
 }
+// ── Romaneio / transferência de equipamentos (líder e suprimentos) ──
+// Visão do líder: só identificação, localização e as FOTOS do cadastro
+// (do equipamento e da placa de patrimônio, pra conferir na obra) —
+// SEM valor de compra e SEM custo mensal.
+function equipVisaoRomaneio(e){
+  if(!e)return null;
+  return{id:e.id,nome:e.nome||'',codigo:e.codigo||'',categoria:e.categoria||'',marcaModelo:e.marcaModelo||'',serie:e.serie||'',estado:e.estado||'Bom',localAtual:e.localAtual||'',localInicial:e.localInicial||'',foto:e.foto||null,fotoPlaca:e.fotoPlaca||null};
+}
+function equipValidarTransferencia(d){
+  const erros=[];
+  if(!d||!d.equip)erros.push('Selecione o equipamento.');
+  else if(!String(d.equip.codigo||'').trim())erros.push('Equipamento sem número de patrimônio (código) cadastrado — peça pro dono/financeiro completar o cadastro.');
+  if(!d||!d.para)erros.push('Selecione a obra de destino.');
+  if(d&&d.para&&d.de&&d.para===d.de)erros.push('Destino é o mesmo lugar onde o equipamento já está.');
+  if(!d||!d.data)erros.push('Informe a data da transferência.');
+  if(!d||!d.foto)erros.push('Foto obrigatória: tire a foto do equipamento/romaneio na hora da transferência.');
+  return erros;
+}
+function equipCriarTransferencia(d,quem){
+  return{id:d.id,equipId:d.equip.id,tipo:'transferencia',status:'aguardando',
+    de:d.de||'',para:d.para,data:d.data,respSaida:d.respSaida||'',respRecebimento:d.respRecebimento||'',
+    responsavel:d.respRecebimento||'',obs:d.obs||'',foto:d.foto||null,
+    lancadoPor:{usuario:quem?.usuario||'',nome:quem?.nome||'',papel:quem?.papel||'',em:quem?.em||''},
+    confirmadoPor:null,confirmadoEm:null};
+}
+function equipConfirmarTransferencia(mov,quem,quandoISO){
+  mov.status='confirmada';
+  mov.confirmadoPor={usuario:quem?.usuario||'',nome:quem?.nome||'',papel:quem?.papel||''};
+  mov.confirmadoEm=quandoISO||'';
+  return mov;
+}
+function equipTransfStatus(m){return m&&m.status==='aguardando'?'aguardando':'ok';}
 // Matriz de acesso por área (espelha a RLS do schema.sql)
 function papelPode(papel,area){
-  const M={dono:['ponto','folha','contas','suprimentos','equipamentos','equipamentos_valor_compra','config'],
-    financeiro:['ponto','folha','contas','suprimentos','equipamentos','equipamentos_valor_compra','config'],
-    suprimentos:['suprimentos','equipamentos','config'],
-    lider:['ponto'],consulta:['consulta']};
+  const M={dono:['ponto','folha','contas','suprimentos','equipamentos','equipamentos_valor_compra','equipamentos_romaneio','contratos','config'],
+    financeiro:['ponto','folha','contas','suprimentos','equipamentos','equipamentos_valor_compra','equipamentos_romaneio','contratos','config'],
+    suprimentos:['suprimentos','fornecedores','equipamentos','equipamentos_romaneio','config'],
+    lider:['ponto','equipamentos_romaneio'],consulta:['consulta']};
   return (M[papel]||[]).includes(area);
+}
+
+// ── Central de documentos do contrato (20/12/2026) ─────────────────
+// Categorias fixas da central de documentos de cada contrato.
+const DOC_CATS=[['contrato','📑 Contrato'],['rts','📐 RTs (ART/RRT)'],['execucao','🏗 Execução e equipamentos'],['seguranca','🦺 Segurança do trabalho'],['colaboradores','👷 Colaboradores (CTPS/ASO)'],['nf','🧾 Notas fiscais'],['boletos','📄 Boletos'],['outros','📁 Outros']];
+const DOC_DIAS_ALERTA=30;
+function docCatLabel(k){const c=DOC_CATS.find(x=>x[0]===k);return c?c[1]:'📁 Outros';}
+// Situação da validade de um documento: sem_validade | vencido | vencendo (<=30d) | ok
+function docValidadeStatus(validade,hojeISO){
+  if(!validade)return 'sem_validade';
+  const h=hojeISO||hoje();
+  if(validade<h)return 'vencido';
+  const dias=Math.round((parseISO(validade)-parseISO(h))/86400000);
+  return dias<=DOC_DIAS_ALERTA?'vencendo':'ok';
+}
+// Documentos de um contrato, com filtro opcional de categoria e busca textual.
+function docsFiltrar(docs,opts){
+  const o=opts||{};let l=(docs||[]).filter(d=>String(d.contratoId)===String(o.contratoId));
+  if(o.categoria&&o.categoria!=='todas')l=l.filter(d=>d.categoria===o.categoria);
+  if(o.busca){const b=String(o.busca).toLowerCase();l=l.filter(d=>((d.titulo||'')+' '+(d.obs||'')+' '+(d.por||'')).toLowerCase().includes(b));}
+  return l.sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.id-a.id));
+}
+// Alertas de validade de TODOS os documentos: vencidos e vencendo em até 30 dias.
+function docsAlertas(docs,hojeISO){
+  const h=hojeISO||hoje();
+  return (docs||[]).map(d=>({...d,alerta:docValidadeStatus(d.validade,h)}))
+    .filter(d=>d.alerta==='vencido'||d.alerta==='vencendo')
+    .sort((a,b)=>(a.validade||'').localeCompare(b.validade||''));
+}
+// Status efetivo do contrato (contratos antigos, sem o campo, são 'ativo').
+const CONTRATO_STATUS_LBL={ativo:'Ativo',encerrado:'Encerrado',suspenso:'Suspenso'};
+function contratoStatusEfetivo(ct){return (ct&&CONTRATO_STATUS_LBL[ct.status])?ct.status:'ativo';}
+// Itens virtuais: NFs registradas no app ligadas ao contrato (categoria nf).
+function docsVirtuaisNF(nfs,contratoId){
+  return (nfs||[]).filter(n=>n.contratoId!=null&&String(n.contratoId)===String(contratoId))
+    .map(n=>({virtual:true,origem:'nf',refId:n.id,categoria:'nf',titulo:'NF '+n.numero+' — '+(n.cliente||''),data:n.emissao||'',validade:'',valor:num(n.valor),anexo:n.anexo||null,obs:n.desc||''}));
+}
+// Itens virtuais: contas a pagar/receber e boletos ligados ao contrato (categoria boletos).
+function docsVirtuaisFinanceiro(contas,boletos,contratoId){
+  const deC=(contas||[]).filter(c=>c.contratoId!=null&&String(c.contratoId)===String(contratoId))
+    .map(c=>({virtual:true,origem:'conta',refId:c.id,categoria:'boletos',titulo:(c.tipo==='receber'?'Conta a receber: ':'Conta a pagar: ')+c.descricao,data:c.vencimento||'',validade:'',valor:num(c.valor),anexo:null,obs:(c.documento||'')+(c.cancelada?' · cancelada':'')}));
+  const deB=(boletos||[]).filter(b=>b.contratoId!=null&&String(b.contratoId)===String(contratoId))
+    .map(b=>({virtual:true,origem:'boleto',refId:b.id,categoria:'boletos',titulo:'Boleto — '+(b.fornecedor||'')+(b.descricao?' · '+b.descricao:''),data:b.venc||'',validade:'',valor:num(b.valor),anexo:b.anexoBoleto||null,obs:b.status||''}));
+  return [...deC,...deB];
 }
 // === GESTAO FIM ===
 
@@ -4294,6 +4761,7 @@ function renderContas(){
     <div class="lanc-val">${fmtBRL(c.valor)}</div></div>
     <div class="kv"><div>Vencimento<b>${fmtData(c.vencimento)}</b></div><div>${c.tipo==='pagar'?'Pago':'Recebido'}<b class="green">${fmtBRL(baixado)}</b></div><div>Saldo<b class="${saldo>0?'red':''}">${fmtBRL(saldo)}</b></div><div>Origem<b>${esc(c.origemLbl||'Manual')}</b></div></div>
     ${(c.baixas||[]).length?`<div style="font-size:10px;color:var(--muted);line-height:1.7">${c.baixas.map((b,i)=>`• ${fmtData(b.data)} — ${fmtBRL(b.valor)} (${esc(b.forma||'—')}) ${b.anexo?`<button class="btn-sm navy" style="padding:2px 7px" onclick="verAnexoConta(${c.id},${i})">📎 comprovante</button>`:''}`).join('<br>')}</div>`:''}
+    ${c.anexoNF?`<div style="font-size:10px;color:var(--muted);margin-top:4px">🧾 Nota fiscal da compra ${esc(c.nfNumero||'')}${c.nfDataEmissao?' · emitida '+fmtData(c.nfDataEmissao):''} <button class="btn-sm navy" style="padding:2px 7px" onclick="verAnexoNFConta(${c.id})">📎 ver NF</button></div>`:''}
     <div class="lanc-actions">${saldo>0&&!c.cancelada?`<button class="btn-sm green" onclick="abrirBaixaConta(${c.id})">✓ Dar baixa</button>`:''}
     <button class="btn-sm navy" onclick="abrirConta('${c.tipo}',${c.id})">✏️</button>
     ${!c.cancelada?`<button class="btn-sm gray" onclick="cancelarConta(${c.id})">Cancelar conta</button>`:''}
@@ -4310,7 +4778,7 @@ function abrirConta(tipo,id){
   g('contaObra').innerHTML=obraOpts(c?c.obra:(S.obra!=='Todas'?S.obra:GERAL));
   contaCatsOpts(c?c.categoria:'');
   g('contaDesc').value=c?c.descricao:'';g('contaParte').value=c?c.parte:'';g('contaValor').value=c?c.valor:'';
-  g('contaVenc').value=c?c.vencimento:hoje();g('contaDoc').value=c?c.documento||'':'';g('contaRecorrente').checked=!!c?.recorrente;g('contaObs').value=c?c.obs||'':'';
+  g('contaVenc').value=c?c.vencimento:hoje();g('contaDoc').value=c?c.documento||'':'';g('contaContrato').innerHTML=contratoOpts(c?c.contratoId:null);g('contaRecorrente').checked=!!c?.recorrente;g('contaObs').value=c?c.obs||'':'';
   abrirM('modalConta');
 }
 function contaCatsOpts(sel){
@@ -4323,7 +4791,7 @@ function salvarConta(){
   if(!exigir(ehFinanceiro(),'Só dono/financeiro mexe em contas.'))return;
   const descricao=g('contaDesc').value.trim(),valor=num(g('contaValor').value),vencimento=g('contaVenc').value;
   if(!descricao||valor<=0||!vencimento)return toast('⚠️ Informe descrição, valor e vencimento.');
-  const dados={tipo:g('contaTipo').value,descricao,parte:g('contaParte').value.trim(),obra:g('contaObra').value,categoria:g('contaCategoria').value,valor:r2(valor),vencimento,documento:g('contaDoc').value.trim(),recorrente:g('contaRecorrente').checked,obs:g('contaObs').value.trim()};
+  const dados={tipo:g('contaTipo').value,descricao,parte:g('contaParte').value.trim(),obra:g('contaObra').value,categoria:g('contaCategoria').value,valor:r2(valor),vencimento,documento:g('contaDoc').value.trim(),contratoId:g('contaContrato').value?+g('contaContrato').value:null,recorrente:g('contaRecorrente').checked,obs:g('contaObs').value.trim()};
   let c=S.contaEdit?S.contas.find(x=>x.id===S.contaEdit):null;const antes=c?JSON.parse(JSON.stringify(c)):null;
   if(c)Object.assign(c,dados);else{c={id:uid(),baixas:[],cancelada:false,origem:'',origemLbl:'Manual',criadaEm:new Date().toISOString(),...dados};S.contas.push(c);}
   registrarAuditoria(antes?'editar_conta':'criar_conta','conta',`Conta a ${c.tipo}: ${descricao} · ${fmtBRL(valor)} · ${c.obra}`,antes,c);
@@ -4355,6 +4823,8 @@ async function salvarBaixaConta(){
   salvar();fechar('modalBaixa');render();summary();toast('✅ Baixa registrada!'+extra);
 }
 function verAnexoConta(id,i){const c=S.contas.find(x=>x.id===id),b=c?.baixas?.[i];if(b?.anexo)verAnexo(b.anexo);}
+function verAnexoNFConta(id){const c=S.contas.find(x=>x.id===id);if(c?.anexoNF)verAnexo(c.anexoNF);}
+function verAnexoNFSupr(id){const x=S.suprimentos.find(y=>y.id===id);if(x?.compra?.nfAnexo)verAnexo(x.compra.nfAnexo);}
 function cancelarConta(id){
   if(!exigir(ehFinanceiro()))return;const c=S.contas.find(x=>x.id===id);if(!c)return;
   confirmar(`Cancelar a conta <strong>${esc(c.descricao)}</strong>? Ela sai dos totais, mas fica no histórico.`,()=>{
@@ -4394,22 +4864,32 @@ function gerarContasFolha(ck,avisar){
 function gerarContasPendentesSuprimentos(avisar){
   if(!ehFinanceiro())return 0;let n=0;
   S.suprimentos.filter(x=>x.compra&&x.compra.contaPendente).forEach(x=>{
-    const r=gerarContaUnica(S.contas,{id:uid(),tipo:'pagar',descricao:`Compra: ${x.item} (${x.quantidade||1} ${x.unidade||'un'})`,parte:x.compra.fornecedor||'',obra:x.obra||GERAL,categoria:'Material',valor:r2(num(x.compra.valor)),vencimento:x.compra.vencimento||x.compra.data||hoje(),documento:x.compra.nota||'',recorrente:false,obs:'Compra de suprimentos solicitada por '+(x.solicitante||''),baixas:[],cancelada:false,origem:'supr:'+x.id,origemLbl:'Suprimentos',criadaEm:new Date().toISOString()});
+    const r=gerarContaUnica(S.contas,{id:uid(),tipo:'pagar',descricao:`Compra: ${x.item} (${x.quantidade||1} ${x.unidade||'un'})`,parte:fornNomeCanon(x.compra,S.forn),obra:x.obra||GERAL,categoria:'Material',valor:r2(num(x.compra.valor)),vencimento:x.compra.vencimento||x.compra.data||hoje(),documento:x.compra.nota?('NF '+x.compra.nota):'',recorrente:false,obs:'Compra de suprimentos solicitada por '+(x.solicitante||'')+' · NF '+(x.compra.nota||'—')+' emitida em '+fmtData(x.compra.dataEmissaoNF||x.compra.data)+' p/ CNPJ '+(x.compra.cnpjComprador||ZENO_CNPJ),fornecedorId:x.compra.fornecedorId??null,anexoNF:x.compra.nfAnexo||null,nfNumero:x.compra.nota||'',nfDataEmissao:x.compra.dataEmissaoNF||'',baixas:[],cancelada:false,origem:'supr:'+x.id,origemLbl:'Suprimentos',criadaEm:new Date().toISOString()});
     x.compra.contaPendente=false;x.compra.contaId=r.conta.id;if(r.criada)n++;
   });
   if(n){registrarAuditoria('criar_conta','conta',n+' conta(s) a pagar gerada(s) de compras de suprimentos');salvar();}
   if(avisar&&n)toast('✅ '+n+' conta(s) a pagar de compras gerada(s).');
   return n;
 }
+function renderItensCatalogo(){
+  const lista=[...S.itens].sort((a,b)=>((a.ativo===false)-(b.ativo===false))||a.nome.localeCompare(b.nome));
+  let h=`<div class="lanc"><div class="row-between"><b style="font-size:12px">📦 Itens do catálogo (${itensAtivos(S.itens).length} ativos)</b><button class="btn-sm navy" onclick="abrirItem()">+ Item</button></div>`;
+  if(!lista.length)h+=`<div style="font-size:11px;color:var(--muted);margin-top:4px">Nenhum item ainda. Cadastre os materiais (cimento, areia, tubo...) — a solicitação escolhe daqui, sem digitar livre.</div>`;
+  else h+=`<div style="font-size:11px;color:var(--muted);line-height:1.9;margin-top:4px">${lista.map(i=>`• <b style="color:var(--text)">${esc(i.nome)}</b> (${esc(i.unidade||'un')}${i.categoria?' · '+esc(i.categoria):''}${i.precoRef?' · ref '+fmtBRL(i.precoRef):''})${i.ativo===false?' <span class="badge b-gray">inativo</span>':''} <button class="btn-sm navy" style="padding:1px 7px" onclick="abrirItem(${i.id})">✏️</button><button class="btn-sm red" style="padding:1px 7px" onclick="delItem(${i.id})">🗑</button>`).join('<br>')}</div>`;
+  return h+'</div>';
+}
 function renderSuprimentos(){
   if(!papelPode(papelAtual(),'suprimentos'))return `<div class="empty">🔒 Suprimentos é do dono, financeiro e suprimentos.</div>`;
   gerarContasPendentesSuprimentos(false);
-  const mes=mesSel(),rel=suprRelatorio(S.suprimentos.filter(x=>obraOk(x.obra)),S.verTodos?'':mes);
+  const mes=mesSel(),rel=suprRelatorio(S.suprimentos.filter(x=>obraOk(x.obra)),S.verTodos?'':mes,S.forn);
   const lista=S.suprimentos.filter(x=>obraOk(x.obra)).sort((a,b)=>(b.criadaEm||'').localeCompare(a.criadaEm||''));
   let h=`<div class="topbar-tab"><h2 class="sec-title">🛒 Suprimentos — solicitação → orçamento → compra → destino</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${btnVer()}<button class="btn-sm gold" onclick="abrirSolicitacao()">+ Nova solicitação</button></div></div>
   <div class="mini-cards sf"><div class="mini-card"><div class="mc-label">Comprado ${S.verTodos?'(total)':'no mês'}</div><div class="mc-val amber">${fmtBRL(rel.total)}</div></div><div class="mini-card"><div class="mc-label">Abertas</div><div class="mc-val">${lista.filter(x=>!['entregue','cancelado'].includes(x.status)).length}</div></div><div class="mini-card"><div class="mc-label">Limite aprovação financeiro</div><div class="mc-val">${fmtBRL(S.cfg.limiteAprovacaoCompra||1000)}</div></div></div>
   ${ehDono()?`<div class="fech-bar"><b>Compra acima de</b><input id="cfgLimiteCompra" type="number" step="0.01" min="0" value="${num(S.cfg.limiteAprovacaoCompra||1000)}" style="width:110px;border:1px solid var(--border);border-radius:8px;padding:7px"/><span>só o dono aprova (abaixo, o financeiro aprova)</span><button class="btn-sm gold" onclick="salvarLimiteCompra()">💾 Salvar</button></div>`:''}
+  ${renderItensCatalogo()}
   ${Object.keys(rel.porObra).length?`<div class="lanc"><b style="font-size:11px">📊 Comprado por obra ${S.verTodos?'(total)':'em '+MESES[S.mes]+'/'+S.ano}:</b><div style="font-size:11px;color:var(--muted);line-height:1.8">${Object.entries(rel.porObra).map(([o,v])=>`${esc(o)}: <b style="color:var(--text)">${fmtBRL(v)}</b>`).join(' · ')}</div><b style="font-size:11px">Por fornecedor:</b><div style="font-size:11px;color:var(--muted);line-height:1.8">${Object.entries(rel.porFornecedor).map(([o,v])=>`${esc(o)}: <b style="color:var(--text)">${fmtBRL(v)}</b>`).join(' · ')}</div></div>`:''}`;
+  const nfsCompra=suprNotasFiscaisCompra(S.suprimentos.filter(x=>obraOk(x.obra)),S.verTodos?'':mes,S.forn);
+  if(nfsCompra.lista.length)h+=`<div class="lanc"><b style="font-size:12px">🧾 Notas fiscais de compra ${S.verTodos?'(todas)':'em '+MESES[S.mes]+'/'+S.ano} — total ${fmtBRL(nfsCompra.total)}</b><div style="font-size:11px;color:var(--muted);line-height:1.9;margin-top:4px">${nfsCompra.lista.map(n=>`• <b style="color:var(--text)">${esc(n.fornecedor)}</b> · NF ${esc(n.numero||'—')} · ${fmtData(n.dataEmissaoNF)} · <b style="color:var(--text)">${fmtBRL(n.valor)}</b> · destino: <span class="obra-tag">${esc(n.destino)}</span>${n.anexo?` <button class="btn-sm navy" style="padding:2px 7px" onclick="verAnexoNFSupr(${n.itemId})">📎 ver</button>`:''}`).join('<br>')}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">Toda compra é com nota fiscal no CNPJ ${ZENO_CNPJ} (ZENO Construtora) — nada de cupom.</div></div>`;
   if(!lista.length)h+=`<div class="empty">Nenhuma solicitação ainda.<br>Toque em <strong>+ Nova solicitação</strong> (ex.: o Kadu pede o material da obra).</div>`;
   lista.forEach(x=>{
     const cot=(x.cotacoes||[]),aprovada=cot.find(c=>c.id===x.cotacaoAprovadaId);
@@ -4417,7 +4897,7 @@ function renderSuprimentos(){
     <div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(String(x.quantidade||1))} ${esc(x.unidade||'un')} · <span class="obra-tag">${esc(x.obra)}</span> · pediu: ${esc(x.solicitante||'—')}${x.motivo?' · '+esc(x.motivo):''}</div></div>
     <div class="lanc-val">${x.compra?fmtBRL(x.compra.valor):(aprovada?fmtBRL(aprovada.valor):'')}</div></div>
     ${cot.length?`<div style="font-size:10px;color:var(--muted);line-height:1.9;margin-top:4px"><b>Orçamentos:</b><br>${cot.map(c=>`• ${esc(c.fornecedor)} — <b style="color:var(--text)">${fmtBRL(c.valor)}</b>${c.prazo?' · prazo '+esc(c.prazo):''}${c.id===x.cotacaoAprovadaId?' <span class="badge b-green">aprovado</span>':(['cotando','aguardando_aprovacao','solicitado'].includes(x.status)?` <button class="btn-sm green" style="padding:2px 8px" onclick="aprovarCotacao(${x.id},${c.id})">✓ Aprovar este</button>`:'')}`).join('<br>')}</div>`:''}
-    ${x.compra?`<div style="font-size:10px;color:var(--muted);line-height:1.8;margin-top:4px">🛒 Compra: <b style="color:var(--text)">${esc(x.compra.fornecedor)}</b> · ${fmtBRL(x.compra.valor)} · ${fmtData(x.compra.data)}${x.compra.nota?' · nota '+esc(x.compra.nota):''}${x.compra.contaPendente?' · <span class="badge b-amber">conta a pagar pendente (financeiro gera ao abrir)</span>':' · conta a pagar gerada ✓'}</div>`:''}
+    ${x.compra?`<div style="font-size:10px;color:var(--muted);line-height:1.8;margin-top:4px">🛒 Compra: <b style="color:var(--text)">${esc(x.compra.fornecedor)}</b> · ${fmtBRL(x.compra.valor)} · ${fmtData(x.compra.data)}${x.compra.nota?' · 🧾 NF '+esc(x.compra.nota)+(x.compra.dataEmissaoNF?' emitida '+fmtData(x.compra.dataEmissaoNF):'')+' · CNPJ '+(esc(x.compra.cnpjComprador||ZENO_CNPJ)):''}${x.compra.nfAnexo?` <button class="btn-sm navy" style="padding:2px 7px" onclick="verAnexoNFSupr(${x.id})">📎 ver NF</button>`:''}${x.compra.contaPendente?' · <span class="badge b-amber">conta a pagar pendente (financeiro gera ao abrir)</span>':' · conta a pagar gerada ✓'}</div>`:''}
     ${x.entrega?`<div style="font-size:10px;color:var(--muted);line-height:1.8">📦 Destino: <b style="color:var(--text)">${esc(x.entrega.local)}</b> · recebeu ${esc(x.entrega.recebedor||'—')} · ${fmtData(x.entrega.data)}</div>`:''}
     ${(x.historico||[]).length?`<div style="font-size:9px;color:var(--muted);line-height:1.7;margin-top:4px">${x.historico.slice(-4).map(e=>`${new Date(e.em).toLocaleString('pt-BR')} — ${esc(e.txt)} (${esc(e.por||'')})`).join('<br>')}</div>`:''}
     <div class="lanc-actions">
@@ -4441,14 +4921,19 @@ function abrirSolicitacao(id){
   const x=id?S.suprimentos.find(y=>y.id===id):null;S.suprEdit=x?x.id:null;
   g('suprTitle').textContent=x?'Editar solicitação':'Nova solicitação de compra';
   g('suprObra').innerHTML=obraOpts(x?x.obra:(S.obra!=='Todas'?S.obra:S.obras[0]));
-  g('suprItem').value=x?x.item:'';g('suprQtd').value=x?x.quantidade:1;g('suprUnidade').value=x?x.unidade||'un':'un';
+  g('suprItemSel').innerHTML=itemOpts(x?x.itemId:null)||'<option value="">— catálogo vazio: use + Item rápido →</option>';
+  g('suprUnidade').innerHTML=ITEM_UNIDADES.map(u=>`<option ${x&&x.unidade===u?'selected':''}>${u}</option>`).join('');
+  g('suprQtd').value=x?x.quantidade:1;
   g('suprSolicitante').value=x?x.solicitante:(S.usuarioAtual?.nome||'');g('suprUrgencia').value=x?x.urgencia||'normal':'normal';g('suprMotivo').value=x?x.motivo||'':'';
   abrirM('modalSupr');
 }
 function salvarSolicitacao(){
   if(!exigir(papelPode(papelAtual(),'suprimentos')))return;
-  const item=g('suprItem').value.trim();if(!item)return toast('⚠️ Informe o item/material.');
-  const dados={item,quantidade:num(g('suprQtd').value)||1,unidade:g('suprUnidade').value.trim()||'un',obra:g('suprObra').value,solicitante:g('suprSolicitante').value.trim(),urgencia:g('suprUrgencia').value,motivo:g('suprMotivo').value.trim()};
+  const itemCad=itemPorId(S.itens,g('suprItemSel').value);
+  if(!itemCad)return toast('⚠️ Escolha o item no catálogo (ou cadastre com + Item rápido).');
+  if(itemCad.ativo===false)return toast('⚠️ Item inativo no catálogo. Reative ou escolha outro.');
+  const item=itemCad.nome;
+  const dados={item,itemId:itemCad.id,quantidade:num(g('suprQtd').value)||1,unidade:g('suprUnidade').value||itemCad.unidade||'un',obra:g('suprObra').value,solicitante:g('suprSolicitante').value.trim(),urgencia:g('suprUrgencia').value,motivo:g('suprMotivo').value.trim()};
   let x=S.suprEdit?S.suprimentos.find(y=>y.id===S.suprEdit):null;const antes=x?JSON.parse(JSON.stringify(x)):null;
   if(x){Object.assign(x,dados);suprHist(x,'Solicitação editada');}
   else{x={id:uid(),status:'solicitado',cotacoes:[],cotacaoAprovadaId:null,compra:null,entrega:null,historico:[],criadaEm:new Date().toISOString(),...dados};suprHist(x,'Solicitação criada');S.suprimentos.push(x);}
@@ -4462,34 +4947,48 @@ function abrirAcaoSupr(id,acao){
   g('suprAcaoTitle').textContent=tit+' — '+x.item;
   const ap=(x.cotacoes||[]).find(c=>c.id===x.cotacaoAprovadaId);
   g('suprAcaoBody').innerHTML=
-    acao==='cotacao'?`<div class="form-field"><label>Fornecedor</label><input id="saFornecedor" type="text" list="saFornLista" placeholder="Nome do fornecedor"/><datalist id="saFornLista">${S.forn.map(f=>`<option value="${esc(f.nome)}">`).join('')}</datalist></div>
+    acao==='cotacao'?`<div class="form-field"><label>Fornecedor (cadastro)</label><div style="display:flex;gap:6px"><select id="saFornecedor" style="flex:1">${fornOpts(null)}</select><button class="btn-sm navy" type="button" onclick="abrirCadRapido('forn','cotacao')">+ Fornecedor rápido</button></div></div>
       <div class="form-row"><div class="form-field"><label>Valor total (R$)</label><input id="saValor" type="number" step="0.01" min="0"/></div><div class="form-field"><label>Prazo de entrega</label><input id="saPrazo" type="text" placeholder="Ex.: 2 dias"/></div></div>`
-    :acao==='compra'?`<div class="form-field"><label>Fornecedor</label><input id="saFornecedor" type="text" value="${esc(ap?.fornecedor||'')}"/></div>
-      <div class="form-row"><div class="form-field"><label>Valor da compra (R$)</label><input id="saValor" type="number" step="0.01" min="0" value="${ap?ap.valor:''}"/></div><div class="form-field"><label>Data da compra</label><input id="saData" type="date" value="${hoje()}"/></div></div>
-      <div class="form-row"><div class="form-field"><label>Nº da nota</label><input id="saNota" type="text"/></div><div class="form-field"><label>Vencimento p/ pagar</label><input id="saVenc" type="date" value="${hoje()}"/></div></div>
-      <p class="hint">Ao salvar, gera a conta a pagar vinculada automaticamente${ehSuprimentos()?' (como suprimentos não acessa contas, ela é gerada quando o financeiro/dono abrir o app)':''}.</p>`
+    :acao==='compra'?`<div class="form-field"><label>Fornecedor (emitente da NF — cadastro)</label><div style="display:flex;gap:6px"><select id="saFornecedor" style="flex:1">${fornOpts(ap?.fornecedorId)}</select><button class="btn-sm navy" type="button" onclick="abrirCadRapido('forn','compra')">+ Fornecedor rápido</button></div></div>
+      <div class="form-row"><div class="form-field"><label>Nº da nota fiscal *</label><input id="saNota" type="text" placeholder="Ex.: 123456"/></div><div class="form-field"><label>Data de emissão da NF *</label><input id="saDataEmissaoNF" type="date" value="${hoje()}"/></div></div>
+      <div class="form-row"><div class="form-field"><label>Valor total da NF (R$) *</label><input id="saValor" type="number" step="0.01" min="0" value="${ap?ap.valor:''}"/></div><div class="form-field"><label>Data da compra</label><input id="saData" type="date" value="${hoje()}"/></div></div>
+      <div class="form-row"><div class="form-field"><label>Comprador — CNPJ da Zeno</label><input id="saCnpj" type="text" value="${ZENO_CNPJ}" ${ehSuprimentos()?'readonly':''}/></div><div class="form-field"><label>Vencimento p/ pagar</label><input id="saVenc" type="date" value="${hoje()}"/></div></div>
+      <div class="form-field"><label>📎 Anexo da nota fiscal (foto ou PDF, máx. 8 MB) *</label><input id="saNfFile" type="file" accept="image/*,application/pdf" capture="environment"/></div>
+      <p class="hint">⚠️ Compra só com <b>nota fiscal</b> no CNPJ da Zeno — sem NF preenchida e anexada, a compra não conclui (nada de cupom). Ao salvar, gera a conta a pagar vinculada com a NF${ehSuprimentos()?' (como suprimentos não acessa contas, ela é gerada quando o financeiro/dono abrir o app)':''}.</p>`
     :`<div class="form-field"><label>Destino (obra / local)</label><select id="saLocal">${obraOpts(x.obra)}</select></div>
       <div class="form-row"><div class="form-field"><label>Quem recebeu</label><input id="saRecebedor" type="text"/></div><div class="form-field"><label>Data da entrega</label><input id="saData" type="date" value="${hoje()}"/></div></div>`;
   abrirM('modalSuprAcao');
 }
-function salvarAcaoSupr(){
+async function salvarAcaoSupr(){
   if(!exigir(papelPode(papelAtual(),'suprimentos')))return;
   const {id,acao}=S.suprAcao||{},x=S.suprimentos.find(y=>y.id===id);if(!x)return;
   if(acao==='cotacao'){
-    const fornecedor=g('saFornecedor').value.trim(),valor=r2(num(g('saValor').value));
-    if(!fornecedor||valor<=0)return toast('⚠️ Informe fornecedor e valor do orçamento.');
-    x.cotacoes=x.cotacoes||[];x.cotacoes.push({id:uid(),fornecedor,valor,prazo:g('saPrazo').value.trim(),por:S.email||'',em:new Date().toISOString()});
+    const fCot=fornPorId(S.forn,g('saFornecedor').value),valor=r2(num(g('saValor').value));
+    if(!fCot)return toast('⚠️ Escolha o fornecedor no cadastro (ou use + Fornecedor rápido).');
+    if(fCot.ativo===false)return toast('⚠️ Fornecedor inativo no cadastro. Reative ou escolha outro.');
+    if(valor<=0)return toast('⚠️ Informe o valor do orçamento.');
+    const fornecedor=fCot.nome;
+    x.cotacoes=x.cotacoes||[];x.cotacoes.push({id:uid(),fornecedor,fornecedorId:fCot.id,valor,prazo:g('saPrazo').value.trim(),por:S.email||'',em:new Date().toISOString()});
     if(x.status==='solicitado')x.status='cotando';
     if(x.status==='cotando'&&x.cotacoes.length>=1)x.status='aguardando_aprovacao';
     suprHist(x,`Orçamento de ${fornecedor}: ${fmtBRL(valor)}`);
     registrarAuditoria('cotar_compra','suprimentos',`${x.item} · ${fornecedor} · ${fmtBRL(valor)} · ${x.obra}`);
   }else if(acao==='compra'){
     if(!suprTransicaoOk(x.status,'comprado'))return negar('A compra só é registrada depois da aprovação.');
-    const fornecedor=g('saFornecedor').value.trim(),valor=r2(num(g('saValor').value)),data=g('saData').value;
-    if(!fornecedor||valor<=0||!data)return toast('⚠️ Informe fornecedor, valor e data.');
-    x.compra={fornecedor,valor,data,nota:g('saNota').value.trim(),vencimento:g('saVenc').value||data,contaPendente:true,contaId:null,por:S.email||''};
-    x.status='comprado';suprHist(x,`Compra registrada: ${fornecedor} · ${fmtBRL(valor)}`);
+    const fComp=fornPorId(S.forn,g('saFornecedor').value),valor=r2(num(g('saValor').value)),data=g('saData').value;
+    if(!fComp)return toast('⚠️ Compra nova só com fornecedor do cadastro. Escolha na lista ou cadastre com + Fornecedor rápido.');
+    const fornecedor=fComp.nome;
+    if(valor<=0||!data)return toast('⚠️ Informe valor e data.');
+    const file=g('saNfFile').files&&g('saNfFile').files[0];
+    const parcial={fornecedor,fornecedorId:fComp.id,valor,nota:g('saNota').value.trim(),dataEmissaoNF:g('saDataEmissaoNF').value,nfAnexo:file?{pendente:true}:null};
+    const errosNF=[...suprValidarCompraNF(parcial),...suprValidarFornecedorCompra(parcial,S.forn)];
+    if(errosNF.length)return toast('⚠️ Compra só com nota fiscal: '+errosNF[0]);
+    const meta=await anexoSalvar(file,{bucket:'comprovantes',caminhoBase:'suprimentos/supr-'+x.id});
+    if(!meta)return toast('⚠️ Não consegui guardar o anexo da NF. Tente de novo.');
+    x.compra={fornecedor,fornecedorId:fComp.id,valor,data,nota:parcial.nota,dataEmissaoNF:parcial.dataEmissaoNF,cnpjComprador:(g('saCnpj').value||ZENO_CNPJ).trim()||ZENO_CNPJ,nfAnexo:meta,vencimento:g('saVenc').value||data,contaPendente:true,contaId:null,por:S.email||''};
+    x.status='comprado';suprHist(x,`Compra com NF ${x.compra.nota} de ${fornecedor}: ${fmtBRL(valor)} (CNPJ ${x.compra.cnpjComprador})`);
     registrarAuditoria('registrar_compra','suprimentos',`${x.item} · ${fornecedor} · ${fmtBRL(valor)} · ${x.obra}`);
+    registrarAuditoria('lancar_nf_compra','suprimentos',`${fornecedor} · NF ${x.compra.nota} · ${fmtBRL(valor)} · ${x.obra}`);
     gerarContasPendentesSuprimentos(false);
   }else if(acao==='entrega'){
     if(!suprTransicaoOk(x.status,'entregue'))return negar('Entrega só depois da compra registrada.');
@@ -4648,20 +5147,118 @@ function equipCtrlExcluirRepasse(id){if(!exigir(ehFinanceiro()))return;confirmar
 
 // ── Equipamentos (patrimônio + locação interna) ───────────────
 function equipLocalAtual(e){
-  const movs=S.equipMovs.filter(x=>String(x.equipId)===String(e.id)).sort((a,b)=>a.data.localeCompare(b.data)||String(a.id).localeCompare(String(b.id)));
+  const movs=S.equipMovs.filter(x=>String(x.equipId)===String(e.id)&&equipMovEfetiva(x)).sort((a,b)=>a.data.localeCompare(b.data)||String(a.id).localeCompare(String(b.id)));
   return movs.length?movs[movs.length-1].para:(e.localAtual||e.localInicial||EQUIP_LOCAL_DEPOSITO);
 }
 function equipDesde(e){
-  const movs=S.equipMovs.filter(x=>String(x.equipId)===String(e.id)).sort((a,b)=>a.data.localeCompare(b.data));
+  const movs=S.equipMovs.filter(x=>String(x.equipId)===String(e.id)&&equipMovEfetiva(x)).sort((a,b)=>a.data.localeCompare(b.data));
   return movs.length?movs[movs.length-1].data:(e.dataCompra||'');
 }
+// ── Romaneio: transferências de equipamentos entre obras ──────
+// Líder vê SÓ esta seção (sem valores). A localização e o custo de
+// locação só mudam quando o recebimento é confirmado ("Dar ok").
+function renderRomaneio(){
+  if(!papelPode(papelAtual(),'equipamentos_romaneio'))return '';
+  const mes=mesSel();
+  const transf=S.equipMovs.filter(x=>x.tipo==='transferencia')
+    .filter(x=>(S.obra==='Todas'||x.de===S.obra||x.para===S.obra)&&(equipTransfStatus(x)==='aguardando'||(x.data||'').slice(0,7)===mes))
+    .sort((a,b)=>(b.data||'').localeCompare(a.data||'')||String(b.id).localeCompare(String(a.id)));
+  const equipDe=id=>S.equipamentos.find(e=>String(e.id)===String(id));
+  let h=`<div class="topbar-tab"><h2 class="sec-title">🚚 Romaneio — transferências de equipamentos</h2><button class="btn-sm gold" onclick="abrirTransfEquip()">+ Nova transferência</button></div>
+  <p style="font-size:10px;color:var(--muted);margin-bottom:10px">Saiu um equipamento de uma obra pra outra? Lance aqui com a foto. Ele só muda de obra quando o recebimento for confirmado com o ok. Mês: ${MESES[S.mes]}/${S.ano} · obra: ${esc(S.obra)} (pendentes aparecem sempre).</p>`;
+  // Equipamentos por obra (visão sem valores): foto e placa pra identificar
+  // a máquina e conferir o patrimônio antes de transferir.
+  const porObra=S.equipamentos.filter(e=>e.estado!=='Baixado'&&(S.obra==='Todas'||equipLocalAtual(e)===S.obra))
+    .sort((a,b)=>equipLocalAtual(a).localeCompare(equipLocalAtual(b))||(a.codigo||'').localeCompare(b.codigo||''));
+  if(porObra.length){
+    h+=`<div class="lanc"><b style="font-size:12px">🏗 Equipamentos por obra</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${porObra.map(e=>`<div style="width:86px;text-align:center">${e.foto?`<img class="equip-thumb" data-eid="${e.id}" data-kind="foto" src="" alt="Foto de ${esc(e.nome)}" style="width:86px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer" onclick="verFotoEquip(${e.id})" title="Toque pra ampliar"/>`:`<div style="width:86px;height:64px;border-radius:8px;background:var(--surface2,#eef);display:flex;align-items:center;justify-content:center;font-size:20px">🏗</div>`}<div style="font-size:9px;margin-top:3px"><b>${esc(e.codigo||'s/ placa')}</b><br>${esc(e.nome)}<br><span style="color:var(--muted)">${esc(equipLocalAtual(e))}</span>${e.fotoPlaca?`<br><button class="btn-sm navy" style="padding:2px 7px" onclick="verFotoPlacaEquip(${e.id})">🏷 Placa</button>`:''}</div></div>`).join('')}</div></div>`;
+  }
+  if(!transf.length)h+=`<div class="empty">Nenhuma transferência neste recorte.</div>`;
+  transf.forEach(m=>{
+    const e=equipDe(m.equipId),st=equipTransfStatus(m);
+    h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${e?esc(e.codigo||'sem patrimônio')+' — '+esc(e.nome):'Equipamento'} ${st==='aguardando'?'<span class="badge b-amber">⏳ Aguardando confirmação</span>':'<span class="badge b-green">✓ Recebimento confirmado</span>'}</div>
+    <div style="font-size:11px;margin-top:3px">${esc(m.de||'—')} → <b>${esc(m.para||'—')}</b> · ${fmtData(m.data)}</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:3px">Lançou: ${esc(m.lancadoPor?.nome||m.lancadoPor?.usuario||m.por||'—')}${m.respSaida?' · saída: '+esc(m.respSaida):''}${m.respRecebimento?' · recebe: '+esc(m.respRecebimento):''}${m.obs?' · '+esc(m.obs):''}</div>
+    ${st==='ok'?`<div style="font-size:10px;color:var(--muted)">Ok de: ${esc(m.confirmadoPor?.nome||m.confirmadoPor?.usuario||'—')}${m.confirmadoEm?' em '+new Date(m.confirmadoEm).toLocaleString('pt-BR'):''}</div>`:''}</div>
+    ${m.foto?`<img src="" id="transfThumb${m.id}" alt="Foto" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer" onclick="verFotoTransf(${m.id})" title="Toque pra ver a foto"/>`:''}</div>
+    <div class="lanc-actions">${m.foto?`<button class="btn-sm navy" onclick="verFotoTransf(${m.id})">📸 Foto</button>`:''}
+    ${st==='aguardando'?`<button class="btn-sm green" onclick="confirmarTransf(${m.id})">✓ Dar ok (recebido)</button>`:''}</div></div>`;
+  });
+  return h;
+}
+function carregarThumbsTransf(){
+  S.equipMovs.filter(x=>x.tipo==='transferencia'&&x.foto).forEach(async m=>{
+    const el=document.getElementById('transfThumb'+m.id);if(!el||el.dataset.ok)return;el.dataset.ok='1';
+    const b=await anexoBlob(m.foto);if(b)el.src=URL.createObjectURL(b);
+  });
+  document.querySelectorAll('img.equip-thumb').forEach(async el=>{
+    if(el.dataset.ok)return;el.dataset.ok='1';
+    const e=S.equipamentos.find(x=>String(x.id)===String(el.dataset.eid));if(!e)return;
+    const a=el.dataset.kind==='placa'?e.fotoPlaca:e.foto;if(!a)return;
+    const b=await anexoBlob(a);if(b)el.src=URL.createObjectURL(b);
+  });
+}
+function abrirTransfEquip(){
+  if(!exigir(papelPode(papelAtual(),'equipamentos_romaneio'),'Seu perfil não lança transferência de equipamento.'))return;
+  const lista=S.equipamentos.filter(e=>e.estado!=='Baixado').sort((a,b)=>(a.codigo||'').localeCompare(b.codigo||'')||(a.nome||'').localeCompare(b.nome||''));
+  if(!lista.length)return toast('⚠️ Nenhum equipamento cadastrado ainda.');
+  g('transfEquip').innerHTML=lista.map(e=>`<option value="${e.id}">${esc(e.codigo||'SEM PATRIMÔNIO')} — ${esc(e.nome)}</option>`).join('');
+  g('transfData').value=hoje();g('transfRespSaida').value='';g('transfRespReceb').value='';g('transfObs').value='';g('transfFoto').value='';
+  const pv=g('transfFotoPrev');pv.style.display='none';pv.removeAttribute('src');
+  transfEquipChange();
+  abrirM('modalTransfEquip');
+}
+function transfEquipChange(){
+  const e=S.equipamentos.find(x=>String(x.id)===String(g('transfEquip').value));if(!e)return;
+  const locais=[EQUIP_LOCAL_DEPOSITO,...S.obras,'Manutenção'],atual=equipLocalAtual(e);
+  g('transfDe').innerHTML=locais.map(o=>`<option ${o===atual?'selected':''}>${esc(o)}</option>`).join('');
+  g('transfPara').innerHTML=locais.map(o=>`<option>${esc(o)}</option>`).join('');
+  // Conferência antes de transferir: foto do equipamento e da placa.
+  const box=g('transfEquipFotos');
+  if(box){box.style.display=(e.foto||e.fotoPlaca)?'flex':'none';
+    carregarThumbEquipForm('transfEquipFoto',e.foto);carregarThumbEquipForm('transfEquipFotoPlaca',e.fotoPlaca);}
+}
+function transfFotoPreview(inp){
+  const pv=g('transfFotoPrev'),f=inp.files&&inp.files[0];
+  if(!f){pv.style.display='none';return;}
+  pv.src=URL.createObjectURL(f);pv.style.display='block';
+}
+async function salvarTransfEquip(){
+  if(!exigir(papelPode(papelAtual(),'equipamentos_romaneio')))return;
+  const e=S.equipamentos.find(x=>String(x.id)===String(g('transfEquip').value));
+  const dados={equip:e,de:g('transfDe').value,para:g('transfPara').value,data:g('transfData').value,foto:null};
+  const erros=equipValidarTransferencia({...dados,foto:{pendente:true}});
+  if(erros.length)return toast('⚠️ '+erros[0]);
+  const file=g('transfFoto').files&&g('transfFoto').files[0];
+  if(!file)return toast('⚠️ Foto obrigatória: tire a foto do equipamento/romaneio.');
+  const meta=await anexoPequeno(file);
+  if(meta===undefined)return;
+  if(!meta)return toast('⚠️ Não consegui guardar a foto. Tente de novo.');
+  const quem={usuario:S.email||'',nome:S.usuarioAtual?.nome||'',papel:papelAtual(),em:new Date().toISOString()};
+  const mov=equipCriarTransferencia({id:uid(),equip:e,de:dados.de,para:dados.para,data:dados.data,respSaida:g('transfRespSaida').value.trim(),respRecebimento:g('transfRespReceb').value.trim(),obs:g('transfObs').value.trim(),foto:meta},quem);
+  S.equipMovs.push(mov);
+  registrarAuditoria('transferir_equipamento','equipamento',`${e.codigo||''} ${e.nome}: ${mov.de} → ${mov.para} em ${fmtData(mov.data)} (aguardando ok)`);
+  salvar();fechar('modalTransfEquip');render();summary();toast('✅ Transferência lançada! Falta o ok do recebimento.');
+}
+function confirmarTransf(id){
+  if(!exigir(papelPode(papelAtual(),'equipamentos_romaneio')))return;
+  const m=S.equipMovs.find(x=>x.id===id);if(!m||m.status!=='aguardando')return;
+  const e=S.equipamentos.find(x=>String(x.id)===String(m.equipId));
+  const quem={usuario:S.email||'',nome:S.usuarioAtual?.nome||'',papel:papelAtual()};
+  equipConfirmarTransferencia(m,quem,new Date().toISOString());
+  if(e)e.localAtual=m.para;
+  registrarAuditoria('confirmar_recebimento_equipamento','equipamento',`${e?(e.codigo||'')+' '+e.nome:'Equipamento'}: ${m.de} → ${m.para} (ok de ${quem.nome||quem.usuario})`);
+  salvar();render();summary();toast('✅ Recebimento confirmado! Equipamento agora está em '+m.para+'.');
+}
+function verFotoTransf(id){const m=S.equipMovs.find(x=>x.id===id);if(m&&m.foto)verAnexo(m.foto);}
 function renderEquipamentos(){
+  if(ehLider())return renderRomaneio();
   if(!papelPode(papelAtual(),'equipamentos'))return `<div class="empty">🔒 Equipamentos é do dono, financeiro e suprimentos.</div>`;
   const mes=mesSel(),fech=equipFechamentoMes(S.equipamentos,S.equipMovs,mes);
   const totalMes=r2(fech.reduce((s,o)=>s+o.total,0)),patrimonio=r2(S.equipamentos.reduce((s,e)=>s+num(e.valorCompra),0));
   const ctrlHtml=renderEquipCtrl();
   const lista=S.equipamentos.filter(e=>obraOk(equipLocalAtual(e))||equipLocalAtual(e)===EQUIP_LOCAL_DEPOSITO).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
-  let h=ctrlHtml+`<div class="topbar-tab"><h2 class="sec-title">🏗 Equipamentos — patrimônio e locação interna</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${ehFinanceiro()?'<button class="btn-sm blue" onclick="abrirImportEquip()">⬆ Importar CSV</button><button class="btn-sm gold" onclick="abrirEquip()">+ Equipamento</button>':''}</div></div>
+  let h=ctrlHtml+`<div class="topbar-tab"><h2 class="sec-title">🏗 Equipamentos — patrimônio e locação interna</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${ehFinanceiro()?'<button class="btn-sm blue" onclick="importarCargaPlanilhaEquip()">📥 Importar planilha (carga inicial)</button><button class="btn-sm blue" onclick="abrirImportEquip()">⬆ Importar CSV</button><button class="btn-sm gold" onclick="abrirEquip()">+ Equipamento</button>':''}</div></div>
   <div class="mini-cards sf"><div class="mini-card"><div class="mc-label">Equipamentos</div><div class="mc-val">${S.equipamentos.length}</div></div>
   ${ehFinanceiro()?`<div class="mini-card"><div class="mc-label">Patrimônio (valor de compra)</div><div class="mc-val amber">${fmtBRL(patrimonio)}</div></div>`:''}
   <div class="mini-card navy"><div class="mc-label" style="color:rgba(255,255,255,.5)">Locação interna em ${MESES[S.mes]}/${S.ano}</div><div class="mc-val gold">${fmtBRL(totalMes)}</div></div></div>
@@ -4674,15 +5271,18 @@ function renderEquipamentos(){
   lista.forEach(e=>{
     const local=equipLocalAtual(e),movs=S.equipMovs.filter(x=>String(x.equipId)===String(e.id)).sort((a,b)=>b.data.localeCompare(a.data));
     h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(e.nome)} ${e.codigo?`<span class="badge b-gray">${esc(e.codigo)}</span>`:''}<span class="badge ${e.estado==='Bom'?'b-green':e.estado==='Baixado'||e.estado==='Quebrado'?'b-red':'b-amber'}">${esc(e.estado||'Bom')}</span></div>
-    <div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(e.categoria||'')}${e.marcaModelo?' · '+esc(e.marcaModelo):''}${e.serie?' · série '+esc(e.serie):''}</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:3px">${esc(e.categoria||'')}${e.marcaModelo?' · '+esc(e.marcaModelo):''}${e.serie?' · série '+esc(e.serie):''}${e.obs?' · '+esc(e.obs):''}</div>
     <div style="font-size:10px;margin-top:3px">📍 <b>${esc(local)}</b>${equipDesde(e)?' desde '+fmtData(equipDesde(e)):''}${movs[0]?.responsavel?' · com '+esc(movs[0].responsavel):''}</div></div>
     <div style="text-align:right"><div class="lanc-val">${fmtBRL(e.custoMensal)}<small style="font-size:9px;color:var(--muted)">/mês</small></div>
     ${ehFinanceiro()&&num(e.valorCompra)?`<div style="font-size:10px;color:var(--muted)">compra ${fmtBRL(e.valorCompra)}${e.dataCompra?' · '+fmtData(e.dataCompra):''}</div>`:''}</div></div>
-    ${movs.length?`<div style="font-size:9px;color:var(--muted);line-height:1.7;margin-top:4px">${movs.slice(0,4).map(m=>`${fmtData(m.data)} — ${esc(m.de||'—')} → <b>${esc(m.para)}</b>${m.responsavel?' ('+esc(m.responsavel)+')':''}${m.obs?' · '+esc(m.obs):''}`).join('<br>')}</div>`:''}
+    ${(e.foto||e.fotoPlaca)?`<div style="display:flex;gap:8px;margin-top:6px">${e.foto?`<img class="equip-thumb" data-eid="${e.id}" data-kind="foto" src="" alt="Foto do equipamento" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer" onclick="verFotoEquip(${e.id})" title="Foto do equipamento — toque pra ampliar"/>`:''}${e.fotoPlaca?`<img class="equip-thumb" data-eid="${e.id}" data-kind="placa" src="" alt="Foto da placa de patrimônio" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer" onclick="verFotoPlacaEquip(${e.id})" title="Placa de patrimônio — toque pra ampliar"/>`:''}</div>`:''}
+    ${movs.length?`<div style="font-size:9px;color:var(--muted);line-height:1.7;margin-top:4px">${movs.slice(0,4).map(m=>`${fmtData(m.data)} — ${esc(m.de||'—')} → <b>${esc(m.para)}</b>${m.status==='aguardando'?' · ⏳ aguardando ok':''}${m.responsavel?' ('+esc(m.responsavel)+')':''}${m.obs?' · '+esc(m.obs):''}`).join('<br>')}</div>`:''}
     <div class="lanc-actions"><button class="btn-sm green" onclick="abrirMovEquip(${e.id})">↔ Movimentar</button>
-    ${e.foto&&ehFinanceiro()?`<button class="btn-sm navy" onclick="verFotoEquip(${e.id})">📎 Foto</button>`:''}
+    ${e.foto?`<button class="btn-sm navy" onclick="verFotoEquip(${e.id})">📸 Foto</button>`:''}
+    ${e.fotoPlaca?`<button class="btn-sm navy" onclick="verFotoPlacaEquip(${e.id})">🏷 Placa</button>`:''}
     ${ehFinanceiro()?`<button class="btn-sm navy" onclick="abrirEquip(${e.id})">✏️</button><button class="btn-sm red" onclick="excluirEquip(${e.id})">🗑</button>`:''}</div></div>`;
   });
+  h+=renderRomaneio();
   return h;
 }
 function abrirEquip(id){
@@ -4691,11 +5291,25 @@ function abrirEquip(id){
   g('equipTitle').textContent=e?'Editar equipamento':'Novo equipamento';
   g('equipLocal').innerHTML=[EQUIP_LOCAL_DEPOSITO,...S.obras,'Manutenção'].map(o=>`<option ${o===(e?equipLocalAtual(e):EQUIP_LOCAL_DEPOSITO)?'selected':''}>${esc(o)}</option>`).join('');
   g('equipEstado').innerHTML=EQUIP_ESTADOS.map(x=>`<option ${x===(e?.estado||'Bom')?'selected':''}>${x}</option>`).join('');
-  g('equipNome').value=e?e.nome:'';g('equipCodigo').value=e?e.codigo||'':'';g('equipCategoria').value=e?e.categoria||'':'';
+  g('equipNome').value=e?e.nome:'';g('equipCategoria').value=e?e.categoria||'':'';
+  const inpCod=g('equipCodigo');inpCod.dataset.auto=e?'0':'1';inpCod.value=e?(e.codigo||''):equipProximoCodigo(S.equipamentos,'');
   g('equipMarca').value=e?e.marcaModelo||'':'';g('equipSerie').value=e?e.serie||'':'';g('equipDataCompra').value=e?e.dataCompra||'':'';
-  g('equipValorCompra').value=e?e.valorCompra||'':'';g('equipCustoMensal').value=e?e.custoMensal||'':'';g('equipFoto').value='';
+  g('equipValorCompra').value=e?e.valorCompra||'':'';g('equipCustoMensal').value=e?e.custoMensal||'':'';g('equipFoto').value='';g('equipFotoPlaca').value='';
   g('equipFotoAtual').textContent=e?.foto?('Foto atual: '+e.foto.nome):'';
+  g('equipFotoPlacaAtual').textContent=e?.fotoPlaca?('Foto da placa atual: '+e.fotoPlaca.nome):'';
+  carregarThumbEquipForm('equipFotoPrev',e?.foto);carregarThumbEquipForm('equipFotoPlacaPrev',e?.fotoPlaca);
   abrirM('modalEquip');
+}
+function equipFotoPreview(inpId,imgId){
+  const inp=g(inpId),pv=g(imgId),f=inp&&inp.files&&inp.files[0];
+  if(!f){return;}
+  pv.src=URL.createObjectURL(f);pv.style.display='block';
+}
+async function carregarThumbEquipForm(imgId,anexo){
+  const el=g(imgId);if(!el)return;
+  el.style.display='none';el.removeAttribute('src');
+  if(!anexo)return;
+  const b=await anexoBlob(anexo);if(b){el.src=URL.createObjectURL(b);el.style.display='block';}
 }
 async function salvarEquip(){
   if(!exigir(ehFinanceiro(),'Só dono/financeiro cadastra equipamento.'))return;
@@ -4703,8 +5317,12 @@ async function salvarEquip(){
   let e=S.equipEdit?S.equipamentos.find(x=>x.id===S.equipEdit):null;const antes=e?JSON.parse(JSON.stringify(e)):null;
   let foto=e?.foto||null;const file=g('equipFoto').files?.[0];
   if(file){const meta=await anexoPequeno(file);if(meta===undefined)return;if(meta)foto=meta;}
+  let fotoPlaca=e?.fotoPlaca||null;const filePlaca=g('equipFotoPlaca').files?.[0];
+  if(filePlaca){const meta=await anexoPequeno(filePlaca);if(meta===undefined)return;if(meta)fotoPlaca=meta;}
   const local=g('equipLocal').value;
-  const dados={nome,codigo:g('equipCodigo').value.trim(),categoria:g('equipCategoria').value.trim(),marcaModelo:g('equipMarca').value.trim(),serie:g('equipSerie').value.trim(),dataCompra:g('equipDataCompra').value,valorCompra:r2(num(g('equipValorCompra').value)),custoMensal:r2(num(g('equipCustoMensal').value)),estado:g('equipEstado').value,foto};
+  const codigo=g('equipCodigo').value.trim()||equipProximoCodigo(S.equipamentos,g('equipCategoria').value.trim()||nome);
+  if(equipCodigoDuplicado(S.equipamentos,codigo,S.equipEdit))return toast('⚠️ Já existe equipamento com o patrimônio '+codigo+'. Escolha outro código.');
+  const dados={nome,codigo,categoria:g('equipCategoria').value.trim(),marcaModelo:g('equipMarca').value.trim(),serie:g('equipSerie').value.trim(),dataCompra:g('equipDataCompra').value,valorCompra:r2(num(g('equipValorCompra').value)),custoMensal:r2(num(g('equipCustoMensal').value)),estado:g('equipEstado').value,foto,fotoPlaca};
   if(e){Object.assign(e,dados);if(local!==equipLocalAtual(e))S.equipMovs.push({id:uid(),equipId:e.id,tipo:'transferencia',de:equipLocalAtual(e),para:local,data:hoje(),responsavel:S.usuarioAtual?.nome||S.email||'',obs:'Ajuste no cadastro'});}
   else{e={id:uid(),localInicial:local,localAtual:local,criadaEm:new Date().toISOString(),...dados};S.equipamentos.push(e);
     if(local!==EQUIP_LOCAL_DEPOSITO)S.equipMovs.push({id:uid(),equipId:e.id,tipo:'saida',de:EQUIP_LOCAL_DEPOSITO,para:local,data:hoje(),responsavel:S.usuarioAtual?.nome||S.email||'',obs:'Cadastro inicial'});}
@@ -4715,11 +5333,19 @@ function excluirEquip(id){
   if(!exigir(ehFinanceiro()))return;const e=S.equipamentos.find(x=>x.id===id);if(!e)return;
   confirmar(`Excluir o equipamento <strong>${esc(e.nome)}</strong> e as movimentações dele?`,async()=>{
     if(e.foto)await anexoRemover(e.foto);
+    if(e.fotoPlaca)await anexoRemover(e.fotoPlaca);
     S.equipamentos=S.equipamentos.filter(x=>x.id!==id);S.equipMovs=S.equipMovs.filter(x=>String(x.equipId)!==String(id));
     registrarAuditoria('excluir_equipamento','equipamento',e.nome,e,null);salvar();render();summary();toast('🗑 Equipamento excluído.');
   });
 }
-function verFotoEquip(id){const e=S.equipamentos.find(x=>x.id===id);if(e?.foto)verAnexo(e.foto);}
+function verFotoEquip(id){const e=S.equipamentos.find(x=>String(x.id)===String(id));if(e?.foto)verAnexo(e.foto);}
+function verFotoPlacaEquip(id){const e=S.equipamentos.find(x=>String(x.id)===String(id));if(e?.fotoPlaca)verAnexo(e.fotoPlaca);}
+function verFotoEquipRom(kind){
+  const e=S.equipamentos.find(x=>String(x.id)===String(g('transfEquip')?.value));
+  if(!e)return;
+  const a=kind==='placa'?e.fotoPlaca:e.foto;
+  if(a)verAnexo(a);
+}
 function abrirMovEquip(id){
   if(!exigir(papelPode(papelAtual(),'equipamentos')))return;
   const e=S.equipamentos.find(x=>x.id===id);if(!e)return;S.equipMovEdit=id;
@@ -4755,6 +5381,28 @@ function gerarContasEquipamentos(){
   salvar();render();summary();
   toast(criadas?`✅ ${criadas} conta(s) gerada(s) — veja em Contas a Pagar/Receber.`:'ℹ️ Contas deste mês já existiam (não duplicou).');
 }
+// Carga inicial: importa a planilha Controle de Equipamentos como
+// equipamentos individuais com patrimônio. Não duplica: marca em
+// cfg.equipCargaPlanilhaEm e confere a origem/códigos existentes.
+function importarCargaPlanilhaEquip(){
+  if(!exigir(ehFinanceiro(),'Só dono/financeiro importa a carga inicial.'))return;
+  if(S.cfg.equipCargaPlanilhaEm)return toast('⚠️ A carga inicial da planilha já foi feita ('+fmtData(String(S.cfg.equipCargaPlanilhaEm).slice(0,10))+'). Não vou duplicar os equipamentos.');
+  const r=equipGerarCargaPlanilha(S.equipamentos,uid);
+  if(r.jaFeita){S.cfg.equipCargaPlanilhaEm=new Date().toISOString();salvar();return toast('⚠️ A carga da planilha já existe no cadastro (não dupliquei).');}
+  const obrasNovas=EQUIP_CARGA_OBRAS.filter(o=>!S.obras.includes(o));
+  obrasNovas.forEach(o=>S.obras.push(o));
+  r.novos.forEach(e=>{e.criadaEm=new Date().toISOString();S.equipamentos.push(e);
+    S.equipMovs.push({id:uid(),equipId:e.id,tipo:'saida',de:EQUIP_LOCAL_DEPOSITO,para:e.localAtual,data:hoje(),responsavel:'Carga inicial — planilha',obs:'Importado da planilha Controle de Equipamentos'});});
+  S.cfg.equipCargaPlanilhaEm=new Date().toISOString();
+  registrarAuditoria('importar_planilha_equipamentos','equipamento',`Planilha Controle de Equipamentos: ${r.totalItens} itens, ${fmtBRL(r.totalMensal)}/mês${obrasNovas.length?' · obras novas: '+obrasNovas.join(', '):''}`);
+  salvar();render();summary();
+  toast(`✅ Carga inicial pronta: ${r.totalItens} equipamentos com patrimônio (${fmtBRL(r.totalMensal)}/mês)${obrasNovas.length?', '+obrasNovas.length+' obra(s) nova(s) na lista':''}.`);
+}
+function equipSugerirCodigo(){
+  if(S.equipEdit)return; // editando: não mexe no patrimônio
+  const cod=g('equipCodigo');if(!cod||cod.dataset.auto==='0')return;
+  cod.value=equipProximoCodigo(S.equipamentos,g('equipCategoria').value.trim()||g('equipNome').value.trim());
+}
 function abrirImportEquip(){
   if(!exigir(ehFinanceiro()))return;
   g('importEquipTxt').value='';g('importEquipFile').value='';abrirM('modalImportEquip');
@@ -4766,7 +5414,9 @@ async function importarEquipCSV(){
   if(file)texto=await file.text();
   const itens=equipParseCSV(texto);
   if(!itens.length)return toast('⚠️ Nada para importar. Confira o formato: nome;categoria;valor compra;custo mensal;local');
-  itens.forEach(it=>{const e={id:uid(),codigo:'',marcaModelo:'',serie:'',dataCompra:'',estado:'Bom',foto:null,criadaEm:new Date().toISOString(),...it};S.equipamentos.push(e);
+  itens.forEach(it=>{const e={id:uid(),codigo:'',marcaModelo:'',serie:'',dataCompra:'',estado:'Bom',foto:null,fotoPlaca:null,criadaEm:new Date().toISOString(),...it};
+    if(!e.codigo||equipCodigoDuplicado(S.equipamentos,e.codigo))e.codigo=equipProximoCodigo(S.equipamentos,e.categoria||e.nome);
+    S.equipamentos.push(e);
     if(e.localAtual&&e.localAtual!==EQUIP_LOCAL_DEPOSITO)S.equipMovs.push({id:uid(),equipId:e.id,tipo:'saida',de:EQUIP_LOCAL_DEPOSITO,para:e.localAtual,data:hoje(),responsavel:'Importação CSV',obs:'Cadastro inicial'});});
   registrarAuditoria('importar_equipamentos','equipamento',itens.length+' equipamento(s) importado(s) via CSV');
   salvar();fechar('modalImportEquip');render();summary();toast('✅ '+itens.length+' equipamento(s) importado(s)!');
@@ -4806,7 +5456,7 @@ function exportarCaixaPDF(){
 function csvCaixa(){const st=cxStats();baixarCSV(`GestaoZeno_Caixa_${hoje()}.csv`,[['Data','Tipo','Categoria','Obra','Descrição','Valor'],...[...st.per].sort((a,b)=>a.data.localeCompare(b.data)).map(x=>[fmtData(x.data),x.tipo,x.categoria,x.obra,x.desc,n2(x.valor)])]);}
 function exportarPDF(){const m={nf:exportarNFPDF,acordos:()=>listaParceladosPDF('acordo'),contratos:()=>listaParceladosPDF('contrato'),boletos:listaBoletosPDF,forn:()=>exportarLancPDF('forn'),custos:()=>exportarLancPDF('custos'),caixa:exportarCaixaPDF};(m[S.aba]||exportarRelatorioPDF)();}
 function csvContas(){baixarCSV(`GestaoZeno_Contas_${hoje()}.csv`,[['Tipo','Descrição','Fornecedor/Cliente','Obra','Categoria','Valor','Vencimento','Documento','Baixado','Saldo','Status','Recorrente','Origem'],...S.contas.filter(c=>obraOk(c.obra)).sort((a,b)=>(a.vencimento||'').localeCompare(b.vencimento||'')).map(c=>[c.tipo,c.descricao,c.parte,c.obra,c.categoria,n2(c.valor),fmtData(c.vencimento),c.documento||'',n2(contaBaixado(c)),n2(contaSaldo(c)),CONTA_STATUS_LBL[contaStatus(c)],c.recorrente?'Sim':'Não',c.origemLbl||'Manual'])]);}
-function csvSuprimentos(){baixarCSV(`GestaoZeno_Suprimentos_${hoje()}.csv`,[['Item','Qtd','Unidade','Obra','Solicitante','Status','Fornecedor compra','Valor compra','Data compra','Nota','Destino','Recebeu','Data entrega'],...S.suprimentos.filter(x=>obraOk(x.obra)).map(x=>[x.item,x.quantidade,x.unidade,x.obra,x.solicitante,SUPR_STATUS_LBL[x.status]||x.status,x.compra?.fornecedor||'',x.compra?n2(x.compra.valor):'',fmtData(x.compra?.data),x.compra?.nota||'',x.entrega?.local||'',x.entrega?.recebedor||'',fmtData(x.entrega?.data)])]);}
+function csvSuprimentos(){baixarCSV(`GestaoZeno_Suprimentos_${hoje()}.csv`,[['Item','Qtd','Unidade','Obra','Solicitante','Status','Fornecedor compra','Valor compra','Data compra','Nota fiscal','NF emissão','CNPJ comprador','Destino','Recebeu','Data entrega'],...S.suprimentos.filter(x=>obraOk(x.obra)).map(x=>[x.item,x.quantidade,x.unidade,x.obra,x.solicitante,SUPR_STATUS_LBL[x.status]||x.status,x.compra?.fornecedor||'',x.compra?n2(x.compra.valor):'',fmtData(x.compra?.data),x.compra?.nota||'',fmtData(x.compra?.dataEmissaoNF),x.compra?.cnpjComprador||'',x.entrega?.local||'',x.entrega?.recebedor||'',fmtData(x.entrega?.data)])]);}
 function csvEquipamentos(){baixarCSV(`GestaoZeno_Equipamentos_${hoje()}.csv`,[['Nome','Código','Categoria','Marca/Modelo','Série','Estado','Local atual','Desde','Custo mensal',...(ehFinanceiro()?['Valor compra','Data compra']:[])],...S.equipamentos.map(e=>[e.nome,e.codigo||'',e.categoria||'',e.marcaModelo||'',e.serie||'',e.estado||'',equipLocalAtual(e),fmtData(equipDesde(e)),n2(e.custoMensal),...(ehFinanceiro()?[n2(e.valorCompra),fmtData(e.dataCompra)]:[])])]);}
 function exportarCSV(){const m={contas:csvContas,suprimentos:csvSuprimentos,equipamentos:csvEquipamentos,nf:csvNF,acordos:()=>csvParcelados('acordo'),contratos:()=>csvParcelados('contrato'),boletos:csvBoletos,forn:()=>csvLanc('forn'),custos:()=>csvLanc('custos'),caixa:csvCaixa};(m[S.aba]||exportarCSVFolha)();}
 
@@ -4816,16 +5466,18 @@ function exportarCSV(){const m={contas:csvContas,suprimentos:csvSuprimentos,equi
 // Cada registro vira uma linha na tabela "dados" (chave → valor JSON).
 // ═══════════════════════════════════════════════════════════════
 let _snap={},_pushT=null,_retryT=null,_pushing=false,_again=false,_nuvemSt='',_ch=null,_rT=null,_logando=false;
-const LS_DADOS=['z_obras','z_funcs','z_reg','z_pag','z_oc','z_nf','z_acordos','z_contratos','z_boletos','z_forn','z_fpag','z_custos','z_caixa','z_cfg','z_motivos'];
-const podeEscrever=k=>ehDono()||ehFinanceiro()||(ehLider()&&(k.startsWith('reg:')||k.startsWith('motivo:')||k.startsWith('confirm:')||k.startsWith('audit:')))||(ehSuprimentos()&&(k.startsWith('supr:')||k.startsWith('equipmov:')||k.startsWith('audit:')));
+const LS_DADOS=['z_obras','z_funcs','z_reg','z_pag','z_oc','z_nf','z_acordos','z_contratos','z_docs','z_boletos','z_forn','z_itens','z_fpag','z_custos','z_caixa','z_cfg','z_motivos'];
+const podeEscrever=k=>ehDono()||ehFinanceiro()||(ehLider()&&(k.startsWith('reg:')||k.startsWith('motivo:')||k.startsWith('confirm:')||k.startsWith('equipmov:')||k.startsWith('audit:')))||(ehSuprimentos()&&(k.startsWith('supr:')||k.startsWith('equipmov:')||k.startsWith('forn:')||k.startsWith('item:')||k.startsWith('audit:')));
 
 function mapaChaves(){
   const m={};
   const reg=()=>{Object.entries(S.registros||{}).forEach(([ck,pf])=>Object.entries(pf).forEach(([fid,d])=>{if(d&&Object.keys(d).length)m[`reg:${ck}:${fid}`]=d;}));Object.entries(S.motivos||{}).forEach(([ck,pf])=>Object.entries(pf).forEach(([fid,d])=>{if(d&&Object.keys(d).length)m[`motivo:${ck}:${fid}`]=d;}));};
   Object.entries(S.confirmacoes||{}).forEach(([ck,po])=>Object.entries(po).forEach(([obra,sem])=>{m[`confirm:${ck}:${encodeURIComponent(obra)}`]=sem;}));
-  if(ehLider()){reg();(S.auditoria||[]).filter(a=>a.usuario===S.email).slice(0,1000).forEach(a=>{m['audit:'+a.id]=a;});return m;}
+  if(ehLider()){reg();S.equipMovs.forEach(x=>{m['equipmov:'+x.id]=x;});(S.auditoria||[]).filter(a=>a.usuario===S.email).slice(0,1000).forEach(a=>{m['audit:'+a.id]=a;});return m;}
   if(ehSuprimentos()){
     S.suprimentos.forEach(x=>{m['supr:'+x.id]=x;});
+    S.forn.forEach(x=>{m['forn:'+x.id]=x;});
+    S.itens.forEach(x=>{m['item:'+x.id]=x;});
     S.equipMovs.forEach(x=>{m['equipmov:'+x.id]=x;});
     (S.auditoria||[]).filter(a=>a.usuario===S.email).slice(0,1000).forEach(a=>{m['audit:'+a.id]=a;});
     return m;
@@ -4838,10 +5490,11 @@ function mapaChaves(){
   reg();
   Object.entries(S.pagamentos||{}).forEach(([ck,pf])=>Object.entries(pf).forEach(([fid,d])=>{m[`pag:${ck}:${fid}`]=d;}));
   Object.entries(S.ocorrencias||{}).forEach(([fid,l])=>{if(l&&l.length)m['oc:'+fid]=l;});
-  [['nf','nfs'],['acordo','acordos'],['contrato','contratos'],['boleto','boletos'],['forn','forn'],['fpag','fpag'],['custo','custos'],['cx','caixa'],['conta','contas'],['supr','suprimentos'],['equipmov','equipMovs']].forEach(([p,c])=>S[c].forEach(x=>{m[p+':'+x.id]=x;}));
+  [['nf','nfs'],['acordo','acordos'],['contrato','contratos'],['doc','documentos'],['boleto','boletos'],['forn','forn'],['fpag','fpag'],['custo','custos'],['cx','caixa'],['conta','contas'],['supr','suprimentos'],['equipmov','equipMovs']].forEach(([p,c])=>S[c].forEach(x=>{m[p+':'+x.id]=x;}));
   // Equipamento completo (com valor de compra) só dono/financeiro; suprimentos
-  // lê a visão equipview: sem valor de compra e sem foto.
-  S.equipamentos.forEach(e=>{m['equip:'+e.id]=e;const {valorCompra,foto,...visao}=e;m['equipview:'+e.id]=visao;});
+  // lê a visão equipview: sem valor de compra, mas COM as fotos (equipamento e
+  // placa) e o custo mensal. Líder lê equiprom: fotos, sem valor nenhum.
+  S.equipamentos.forEach(e=>{m['equip:'+e.id]=e;const {valorCompra,...visao}=e;m['equipview:'+e.id]=visao;m['equiprom:'+e.id]=equipVisaoRomaneio(e);});
   if(S.equipCtrl)m['equip:controle']=S.equipCtrl;
   return m;
 }
@@ -4861,8 +5514,10 @@ function setByKey(k,v){
     case 'nf':upsertArr(S.nfs,+a,v);break;
     case 'acordo':upsertArr(S.acordos,+a,v);break;
     case 'contrato':upsertArr(S.contratos,+a,v);break;
+    case 'doc':upsertArr(S.documentos,+a,v);break;
     case 'boleto':upsertArr(S.boletos,+a,v);break;
     case 'forn':upsertArr(S.forn,+a,v);break;
+    case 'item':upsertArr(S.itens,+a,v);break;
     case 'fpag':upsertArr(S.fpag,+a,v);break;
     case 'custo':upsertArr(S.custos,+a,v);break;
     case 'cx':upsertArr(S.caixa,+a,v);break;
@@ -4870,6 +5525,7 @@ function setByKey(k,v){
     case 'supr':upsertArr(S.suprimentos,+a,v);break;
     case 'equip':if(a==='controle'){if(!ehSuprimentos())S.equipCtrl=v||null;}else if(!ehSuprimentos())upsertArr(S.equipamentos,+a,v);break;
     case 'equipview':if(ehSuprimentos())upsertArr(S.equipamentos,+a,v);break;
+    case 'equiprom':if(ehLider())upsertArr(S.equipamentos,+a,v?{...v,custoMensal:0,valorCompra:0}:null);break;
     case 'equipmov':upsertArr(S.equipMovs,+a,v);break;
     case 'confirm':{const obra=decodeURIComponent(b||'');if(v){S.confirmacoes[a]=S.confirmacoes[a]||{};S.confirmacoes[a][obra]=v;}else if(S.confirmacoes[a])delete S.confirmacoes[a][obra];break;}
     case 'fech':if(v)S.fechamentos[a]=v;else delete S.fechamentos[a];break;
@@ -4877,9 +5533,9 @@ function setByKey(k,v){
   }
 }
 function aplicarLinhas(rows){
-  S.obras=[];S.funcs=[];S.registros={};S.motivos={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.auditoria=[];_snap={};
+  S.obras=[];S.funcs=[];S.registros={};S.motivos={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.documentos=[];S.boletos=[];S.forn=[];S.itens=[];S.fpag=[];S.custos=[];S.caixa=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.auditoria=[];_snap={};
   rows.forEach(r=>{_snap[r.chave]=JSON.stringify(r.valor);setByKey(r.chave,r.valor);});
-  ['funcs','nfs','acordos','contratos','boletos','forn','fpag','custos','caixa','contas','suprimentos','equipamentos','equipMovs'].forEach(c=>S[c].sort((x,y)=>x.id-y.id));S.auditoria.sort((x,y)=>(y.em||'').localeCompare(x.em||''));normalizarDados();
+  ['funcs','nfs','acordos','contratos','documentos','boletos','forn','itens','fpag','custos','caixa','contas','suprimentos','equipamentos','equipMovs'].forEach(c=>S[c].sort((x,y)=>x.id-y.id));S.auditoria.sort((x,y)=>(y.em||'').localeCompare(x.em||''));normalizarDados();
   if(!S.obras.length)S.obras=[...OBRAS_P];
 }
 async function nuvemPull(){
