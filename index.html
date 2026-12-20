@@ -960,7 +960,7 @@ const FUNCS_P=[
 ];
 
 // ═══ ESTADO ════════════════════════════════════════════════════
-let S={usuarios:[],usuarioAtual:null,auditoria:[],confirmacoes:{},fechamentos:{},obras:[...OBRAS_P],funcs:[],registros:{},motivos:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],contratos:[],boletos:[],forn:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null,contas:[],suprimentos:[],equipamentos:[],equipMovs:[],contaTipo:'pagar',contaFiltroStatus:'todas',contaEdit:null,contaBaixaId:null,suprEdit:null,suprAcao:null,equipEdit:null,equipMovEdit:null,papel:'consulta',permObras:null,email:'',nuvemAtiva:false};
+let S={usuarios:[],usuarioAtual:null,auditoria:[],confirmacoes:{},fechamentos:{},obras:[...OBRAS_P],funcs:[],registros:{},motivos:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],contratos:[],boletos:[],forn:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null,contas:[],suprimentos:[],equipamentos:[],equipMovs:[],equipCtrl:null,contaTipo:'pagar',contaFiltroStatus:'todas',contaEdit:null,contaBaixaId:null,suprEdit:null,suprAcao:null,equipEdit:null,equipMovEdit:null,papel:'consulta',permObras:null,email:'',nuvemAtiva:false};
 let sheetsApiKey='',sheetsId='';
 
 // ═══ STORAGE ═══════════════════════════════════════════════════
@@ -1059,7 +1059,7 @@ function normalizarDados(){
   if(!Array.isArray(S.auditoria))S.auditoria=[];
   if(!Array.isArray(S.usuarios))S.usuarios=[];
   if(!Array.isArray(S.contas))S.contas=[];if(!Array.isArray(S.suprimentos))S.suprimentos=[];
-  if(!Array.isArray(S.equipamentos))S.equipamentos=[];if(!Array.isArray(S.equipMovs))S.equipMovs=[];
+  if(!Array.isArray(S.equipamentos))S.equipamentos=[];if(!Array.isArray(S.equipMovs))S.equipMovs=[];if(S.equipCtrl&&!Array.isArray(S.equipCtrl.tipos))S.equipCtrl=null;
   S.cfg.limiteAprovacaoCompra=num(S.cfg.limiteAprovacaoCompra||1000);
 }
 // ── Calendário de feriados (nacional + Maranhão + São Luís) ──
@@ -3384,7 +3384,7 @@ function pedirResetDados(){
   if(!exigir(ehDono(),'Só o dono pode resetar os dados.'))return;
   const digitado=prompt('⚠️ Isso apaga TODOS os dados operacionais (usuários são mantidos). Para confirmar, digite APAGAR:');
   if(digitado!=='APAGAR'){toast('Reset cancelado.');return;}
-  S.obras=[...OBRAS_P];S.funcs=JSON.parse(JSON.stringify(FUNCS_P));S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];S.confirmacoes={};S.fechamentos={};S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];
+  S.obras=[...OBRAS_P];S.funcs=JSON.parse(JSON.stringify(FUNCS_P));S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];
   normalizarDados();registrarAuditoria('reset_dados','sistema','Reset confirmado pelo dono');salvar();atualizarSelObra();render();summary();toast('✅ Dados resetados.');
 }
 
@@ -3444,13 +3444,13 @@ function obraEmUso(o){return S.funcs.some(f=>f.obra===o)||S.nfs.some(x=>x.obra==
 function carregarNovos(){
   const c=LS.get('z_cfg',{});
   S.cfg={...CFG_DEF,...c,ret:{...CFG_DEF.ret,...(c.ret||{})}};
-  S.contas=LS.get('z_contas',[]);S.suprimentos=LS.get('z_supr',[]);S.equipamentos=LS.get('z_equip',[]);S.equipMovs=LS.get('z_equipmov',[]);S.nfs=LS.get('z_nf',[]);S.acordos=LS.get('z_acordos',[]);S.contratos=LS.get('z_contratos',[]);S.boletos=LS.get('z_boletos',[]);S.forn=LS.get('z_forn',[]);S.fpag=LS.get('z_fpag',[]);S.custos=LS.get('z_custos',[]);S.caixa=LS.get('z_caixa',[]);
+  S.contas=LS.get('z_contas',[]);S.suprimentos=LS.get('z_supr',[]);S.equipamentos=LS.get('z_equip',[]);S.equipMovs=LS.get('z_equipmov',[]);S.equipCtrl=LS.get('z_equipctrl',null);S.nfs=LS.get('z_nf',[]);S.acordos=LS.get('z_acordos',[]);S.contratos=LS.get('z_contratos',[]);S.boletos=LS.get('z_boletos',[]);S.forn=LS.get('z_forn',[]);S.fpag=LS.get('z_fpag',[]);S.custos=LS.get('z_custos',[]);S.caixa=LS.get('z_caixa',[]);
   if(!LS.get('z_cyc2',false)){migrarRegistros();LS.set('z_cyc2',true);}
   const t=new Date();let m=t.getMonth(),a=t.getFullYear();
   if(t.getDate()<S.cfg.diaInicio){m--;if(m<0){m=11;a--;}}
   S.mes=m;S.ano=a;
 }
-function salvarNovos(){LS.set('z_contas',S.contas);LS.set('z_supr',S.suprimentos);LS.set('z_equip',S.equipamentos);LS.set('z_equipmov',S.equipMovs);LS.set('z_cfg',S.cfg);LS.set('z_nf',S.nfs);LS.set('z_acordos',S.acordos);LS.set('z_contratos',S.contratos);LS.set('z_boletos',S.boletos);LS.set('z_forn',S.forn);LS.set('z_fpag',S.fpag);LS.set('z_custos',S.custos);LS.set('z_caixa',S.caixa);}
+function salvarNovos(){LS.set('z_contas',S.contas);LS.set('z_supr',S.suprimentos);LS.set('z_equip',S.equipamentos);LS.set('z_equipmov',S.equipMovs);LS.set('z_equipctrl',S.equipCtrl);LS.set('z_cfg',S.cfg);LS.set('z_nf',S.nfs);LS.set('z_acordos',S.acordos);LS.set('z_contratos',S.contratos);LS.set('z_boletos',S.boletos);LS.set('z_forn',S.forn);LS.set('z_fpag',S.fpag);LS.set('z_custos',S.custos);LS.set('z_caixa',S.caixa);}
 // Dados antigos eram por dia do mês calendário (1..31). Converte para data ISO dentro do ciclo certo.
 function migrarRegistros(){
   const D=S.cfg.diaInicio,novo={};
@@ -4137,7 +4137,7 @@ function salvarImpostosCfg(){if(!exigir(ehFinanceiro()))return;RET_KEYS.forEach(
 function baixarArquivo(nome,conteudo,tipo){const b=new Blob([conteudo],{type:tipo}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function exportarBackup(){
   if(!exigir(ehFinanceiro(),'Só financeiro ou dono exporta backup.'))return;
-  const d={versao:3,confirmacoes:S.confirmacoes,fechamentos:S.fechamentos,auditoria:S.auditoria,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,motivos:S.motivos,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,contratos:S.contratos,boletos:S.boletos,forn:S.forn,fpag:S.fpag,custos:S.custos,caixa:S.caixa,contas:S.contas,suprimentos:S.suprimentos,equipamentos:S.equipamentos,equipMovs:S.equipMovs,cfg:S.cfg};
+  const d={versao:3,confirmacoes:S.confirmacoes,fechamentos:S.fechamentos,auditoria:S.auditoria,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,motivos:S.motivos,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,contratos:S.contratos,boletos:S.boletos,forn:S.forn,fpag:S.fpag,custos:S.custos,caixa:S.caixa,contas:S.contas,suprimentos:S.suprimentos,equipamentos:S.equipamentos,equipMovs:S.equipMovs,equipCtrl:S.equipCtrl,cfg:S.cfg};
   baixarArquivo(`GestaoZeno_backup_${hoje()}.json`,JSON.stringify(d),'application/json');toast('💾 Backup baixado!');
 }
 function importarBackup(inp){
@@ -4146,7 +4146,7 @@ function importarBackup(inp){
   r.onload=()=>{let d;try{d=JSON.parse(r.result);if(!d||!Array.isArray(d.funcs)||!Array.isArray(d.obras))throw 0;}catch{toast('❌ Arquivo de backup inválido');inp.value='';return;}
     confirmar('Restaurar o backup <strong>substitui todos os dados</strong> atuais. Continuar?',()=>{
       S.obras=d.obras;S.funcs=d.funcs;S.registros=d.registros||{};S.motivos=d.motivos||{};S.pagamentos=d.pagamentos||{};S.ocorrencias=d.ocorrencias||{};
-      S.nfs=d.nfs||[];S.confirmacoes=d.confirmacoes||{};S.fechamentos=d.fechamentos||{};S.auditoria=d.auditoria||S.auditoria;S.acordos=d.acordos||[];S.contratos=d.contratos||[];S.boletos=d.boletos||[];S.forn=d.forn||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];S.contas=d.contas||[];S.suprimentos=d.suprimentos||[];S.equipamentos=d.equipamentos||[];S.equipMovs=d.equipMovs||[];
+      S.nfs=d.nfs||[];S.confirmacoes=d.confirmacoes||{};S.fechamentos=d.fechamentos||{};S.auditoria=d.auditoria||S.auditoria;S.acordos=d.acordos||[];S.contratos=d.contratos||[];S.boletos=d.boletos||[];S.forn=d.forn||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];S.contas=d.contas||[];S.suprimentos=d.suprimentos||[];S.equipamentos=d.equipamentos||[];S.equipMovs=d.equipMovs||[];S.equipCtrl=d.equipCtrl||null;
       if(d.cfg)S.cfg={...CFG_DEF,...d.cfg,ret:{...CFG_DEF.ret,...(d.cfg.ret||{})}};
       normalizarDados();registrarAuditoria('importar_backup','sistema','Backup restaurado');salvar();montarSelMes();atualizarSelObra();render();summary();toast('✅ Backup restaurado!');});
     inp.value='';};
@@ -4516,6 +4516,136 @@ function cancelarSolicitacao(id){
   });
 }
 
+// ── Controle de equipamentos por obra (planilha do Tadeu, 20/12/2026) ──
+// Quantidades por obra × preço mensal do tipo. Obras daqui são cadastro
+// próprio do módulo (não mexem nas obras do ponto). Sincroniza na chave
+// 'equip:controle' (prefixo equip: já é só dono/financeiro na RLS).
+const EQUIP_CTRL_SEED={fonte:'Controle_Equipamentos_Zeno.xlsx',importadoEm:'2026-12-20',
+ tipos:[
+  {id:'andaime',nome:'Andaime',unidade:'peça',preco:10},
+  {id:'plataforma',nome:'Plataforma',unidade:'peça',preco:25},
+  {id:'escora',nome:'Escora metálica',unidade:'peça',preco:7},
+  {id:'martelete',nome:'Martelete',unidade:'unidade',preco:350},
+  {id:'makita',nome:'Makita (serra mármore)',unidade:'unidade',preco:200},
+  {id:'balanca4',nome:'Balança 4 m',unidade:'unidade',preco:850},
+  {id:'balanca3',nome:'Balança 3 m',unidade:'unidade',preco:750},
+  {id:'balanca2',nome:'Balança 2 m',unidade:'unidade',preco:750},
+  {id:'cadeirinha',nome:'Cadeirinha',unidade:'unidade',preco:400}],
+ obras:[
+  {nome:'New Jersey',obs:'',qtd:{andaime:12,plataforma:4,escora:13,martelete:1,cadeirinha:3}},
+  {nome:'Elza',obs:'Plataformas regadas',qtd:{andaime:12,plataforma:3}},
+  {nome:'Ponta da Areia',obs:'1 balança de 4 m nova',qtd:{andaime:6,plataforma:1,makita:2,balanca4:2}},
+  {nome:'Mikonos',obs:'Balança 4 m nova; 3 m e 2 m velhas',qtd:{martelete:1,balanca4:1,balanca3:1,balanca2:1}},
+  {nome:'Córdoba',obs:'Martelete novo',qtd:{martelete:1,makita:1}},
+  {nome:'Mota Machado',obs:'',qtd:{cadeirinha:3}},
+  {nome:'Alto dos Franceses',obs:'',qtd:{cadeirinha:4}},
+  {nome:'Delman',obs:'',qtd:{cadeirinha:2}},
+  {nome:'Monte Carlo',obs:'',qtd:{andaime:12,plataforma:1,cadeirinha:2}},
+  {nome:'Bela Vista',obs:'',qtd:{cadeirinha:1}}],
+ devidos:{'2026-11':{'New Jersey':1861,'Elza':195,'Ponta da Areia':2185,'Mikonos':2700,'Córdoba':550,'Mota Machado':1200,'Alto dos Franceses':1600,'Delman':800,'Monte Carlo':945,'Bela Vista':400}},
+ repasses:[],historico:[]};
+function equipCtrlNovo(){return JSON.parse(JSON.stringify(EQUIP_CTRL_SEED));}
+function equipCtrlCustoObra(ctrl,obra){const precos={};(ctrl.tipos||[]).forEach(t=>precos[t.id]=num(t.preco));return r2(Object.entries(obra.qtd||{}).reduce((s,[id,q])=>s+num(q)*(precos[id]||0),0));}
+function equipCtrlItensObra(obra){return Object.values(obra.qtd||{}).reduce((s,q)=>s+num(q),0);}
+function equipCtrlResumo(ctrl,mes){
+  const linhas=(ctrl.obras||[]).map(o=>{
+    const custo=equipCtrlCustoObra(ctrl,o);
+    const devido=(ctrl.devidos&&ctrl.devidos[mes]&&ctrl.devidos[mes][o.nome]!=null)?num(ctrl.devidos[mes][o.nome]):custo;
+    const repassado=r2((ctrl.repasses||[]).filter(x=>x.mes===mes&&x.obra===o.nome).reduce((s,x)=>s+num(x.valor),0));
+    const falta=r2(Math.max(0,devido-repassado));
+    return{obra:o.nome,obs:o.obs||'',itens:equipCtrlItensObra(o),custo,devido,repassado,falta,status:devido<=0?'—':(falta<=0?'Repassado':(repassado>0?'Parcial':'Pendente'))};
+  });
+  const totalCusto=r2(linhas.reduce((s,l)=>s+l.custo,0));
+  linhas.forEach(l=>l.pct=totalCusto?l.custo/totalCusto:0);
+  return{linhas,totalCusto,totalItens:linhas.reduce((s,l)=>s+l.itens,0),
+    totalDevido:r2(linhas.reduce((s,l)=>s+l.devido,0)),totalRepassado:r2(linhas.reduce((s,l)=>s+l.repassado,0)),
+    totalFalta:r2(linhas.reduce((s,l)=>s+l.falta,0))};
+}
+function equipCtrlTransferir(ctrl,tipoId,de,para,qtd){
+  qtd=Math.floor(num(qtd));if(qtd<=0||de===para)return{ok:false,erro:'Quantidade ou destino inválido.'};
+  const oDe=(ctrl.obras||[]).find(o=>o.nome===de),oPara=(ctrl.obras||[]).find(o=>o.nome===para);
+  if(!oDe||!oPara)return{ok:false,erro:'Obra não encontrada.'};
+  const atual=num((oDe.qtd||{})[tipoId]);
+  if(qtd>atual)return{ok:false,erro:`${de} só tem ${atual} desse equipamento.`};
+  oDe.qtd=oDe.qtd||{};oPara.qtd=oPara.qtd||{};
+  oDe.qtd[tipoId]=atual-qtd;if(!oDe.qtd[tipoId])delete oDe.qtd[tipoId];
+  oPara.qtd[tipoId]=num(oPara.qtd[tipoId])+qtd;
+  return{ok:true};
+}
+function equipCtrlGarantir(){
+  if(S.equipCtrl&&Array.isArray(S.equipCtrl.tipos))return true;
+  if(!ehFinanceiro())return false;
+  S.equipCtrl=equipCtrlNovo();
+  registrarAuditoria('importar_equipamentos','equipamento','Controle por obra importado da planilha (10 obras, 90 itens, R$ 12.436/mês)');
+  salvar();return true;
+}
+function renderEquipCtrl(){
+  if(!ehFinanceiro())return '';
+  if(!equipCtrlGarantir())return '';
+  const c=S.equipCtrl,mes=mesSel(),r=equipCtrlResumo(c,mes);
+  const pct=v=>(v*100).toFixed(1).replace('.',',')+'%';
+  let h=`<div class="lanc"><b style="font-size:13px">📋 Controle por obra — quantidades × aluguel mensal</b>
+  <p style="font-size:10px;color:var(--muted);margin:4px 0 8px">Importado da planilha Controle_Equipamentos_Zeno.xlsx. Obras daqui são só deste controle (não mexem nas obras do ponto). Edite preço ou quantidade e o custo recalcula na hora.</p>
+  <div class="mini-cards sf"><div class="mini-card"><div class="mc-label">Itens nas obras</div><div class="mc-val">${r.totalItens}</div></div>
+  <div class="mini-card navy"><div class="mc-label" style="color:rgba(255,255,255,.5)">Custo mensal total</div><div class="mc-val gold">${fmtBRL(r.totalCusto)}</div></div>
+  <div class="mini-card"><div class="mc-label">Falta repassar em ${MESES[S.mes]}/${S.ano}</div><div class="mc-val amber">${fmtBRL(r.totalFalta)}</div></div></div>
+  <b style="font-size:12px">Resumo de ${MESES[S.mes]}/${S.ano}</b>
+  <div style="overflow-x:auto"><table style="width:100%;font-size:11px;border-collapse:collapse;margin:6px 0">
+  <tr style="text-align:left;color:var(--muted)"><th>Obra</th><th>Itens</th><th>Custo/mês</th><th>%</th><th>Devido</th><th>Repassado</th><th>Falta</th><th>Status</th></tr>
+  ${r.linhas.map(l=>`<tr style="border-top:1px solid var(--border,#eee)"><td><b>${esc(l.obra)}</b>${l.obs?`<br><span style="color:var(--muted);font-size:9px">${esc(l.obs)}</span>`:''}</td><td>${l.itens}</td><td>${fmtBRL(l.custo)}</td><td>${pct(l.pct)}</td><td>${fmtBRL(l.devido)}</td><td>${fmtBRL(l.repassado)}</td><td><b>${fmtBRL(l.falta)}</b></td><td><span class="badge ${l.status==='Repassado'?'b-green':l.status==='Parcial'?'b-amber':'b-red'}">${l.status}</span></td></tr>`).join('')}
+  <tr style="border-top:2px solid var(--border,#ddd);font-weight:700"><td>Total</td><td>${r.totalItens}</td><td>${fmtBRL(r.totalCusto)}</td><td>100%</td><td>${fmtBRL(r.totalDevido)}</td><td>${fmtBRL(r.totalRepassado)}</td><td>${fmtBRL(r.totalFalta)}</td><td></td></tr></table></div>
+  <b style="font-size:12px">Preços (aluguel mensal)</b>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${c.tipos.map(t=>`<label style="font-size:10px;color:var(--muted)">${esc(t.nome)} (${esc(t.unidade)})<br><input type="number" min="0" step="0.01" value="${t.preco}" style="width:82px" onchange="equipCtrlPreco('${t.id}',this.value)"></label>`).join('')}</div>
+  <b style="font-size:12px">Quantidades por obra</b>
+  <div style="overflow-x:auto"><table style="font-size:11px;border-collapse:collapse;margin:6px 0">
+  <tr style="color:var(--muted)"><th style="text-align:left">Obra</th>${c.tipos.map(t=>`<th>${esc(t.nome)}</th>`).join('')}<th>Custo/mês</th></tr>
+  ${c.obras.map(o=>`<tr style="border-top:1px solid var(--border,#eee)"><td><b>${esc(o.nome)}</b></td>${c.tipos.map(t=>`<td><input type="number" min="0" step="1" value="${num((o.qtd||{})[t.id])}" style="width:52px;text-align:center" onchange="equipCtrlQtd('${esc(o.nome)}','${t.id}',this.value)"></td>`).join('')}<td><b>${fmtBRL(equipCtrlCustoObra(c,o))}</b></td></tr>`).join('')}
+  </table></div>
+  <div class="lanc-actions"><button class="btn-sm navy" onclick="equipCtrlNovaObra()">+ Obra do controle</button><button class="btn-sm navy" onclick="equipCtrlNovoTipo()">+ Tipo de equipamento</button></div>
+  <b style="font-size:12px">↔ Transferir entre obras</b>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:6px 0">
+    <label style="font-size:10px;color:var(--muted)">Equipamento<br><select id="ecTipo">${c.tipos.map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join('')}</select></label>
+    <label style="font-size:10px;color:var(--muted)">Qtd<br><input id="ecQtd" type="number" min="1" step="1" value="1" style="width:60px"></label>
+    <label style="font-size:10px;color:var(--muted)">De<br><select id="ecDe">${c.obras.map(o=>`<option>${esc(o.nome)}</option>`).join('')}</select></label>
+    <label style="font-size:10px;color:var(--muted)">Para<br><select id="ecPara">${c.obras.map(o=>`<option>${esc(o.nome)}</option>`).join('')}</select></label>
+    <button class="btn-sm green" onclick="equipCtrlTransferirUI()">Transferir</button></div>
+  <b style="font-size:12px">💸 Repasses de ${MESES[S.mes]}/${S.ano}</b>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:6px 0">
+    <label style="font-size:10px;color:var(--muted)">Obra<br><select id="ecRepObra">${c.obras.map(o=>`<option>${esc(o.nome)}</option>`).join('')}</select></label>
+    <label style="font-size:10px;color:var(--muted)">Valor (R$)<br><input id="ecRepValor" type="number" min="0" step="0.01" style="width:100px"></label>
+    <label style="font-size:10px;color:var(--muted)">Data<br><input id="ecRepData" type="date" value="${hoje()}"></label>
+    <label style="font-size:10px;color:var(--muted)">Obs<br><input id="ecRepObs" type="text" style="width:130px"></label>
+    <button class="btn-sm gold" onclick="equipCtrlRepasseUI()">Lançar repasse</button></div>
+  ${(c.repasses||[]).filter(x=>x.mes===mes).length?(c.repasses||[]).filter(x=>x.mes===mes).map(x=>`<div style="font-size:11px;line-height:1.9">${fmtData(x.data)} — <b>${esc(x.obra)}</b>: ${fmtBRL(x.valor)}${x.obs?' · '+esc(x.obs):''} <button class="btn-sm red" onclick="equipCtrlExcluirRepasse(${x.id})">🗑</button></div>`).join(''):'<p style="font-size:11px;color:var(--muted)">Nenhum repasse lançado neste mês.</p>'}
+  ${(c.historico||[]).length?`<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:6px">${c.historico.slice(-5).reverse().map(x=>`${fmtData(x.data)} — ${esc(x.detalhe)}`).join('<br>')}</div>`:''}
+  </div>`;
+  return h;
+}
+function equipCtrlSalvar(acao,detalhe){registrarAuditoria(acao,'equipamento',detalhe);salvar();render();summary();}
+function equipCtrlPreco(id,v){if(!exigir(ehFinanceiro(),'Só dono/financeiro edita preço.'))return;const t=S.equipCtrl.tipos.find(x=>x.id===id);if(!t)return;t.preco=r2(Math.max(0,num(v)));equipCtrlSalvar('editar_equipamento',`Preço ${t.nome}: ${fmtBRL(t.preco)}/mês`);}
+function equipCtrlQtd(obra,tipoId,v){if(!exigir(ehFinanceiro()))return;const o=S.equipCtrl.obras.find(x=>x.nome===obra);if(!o)return;o.qtd=o.qtd||{};const q=Math.max(0,Math.floor(num(v)));if(q)o.qtd[tipoId]=q;else delete o.qtd[tipoId];const t=S.equipCtrl.tipos.find(x=>x.id===tipoId);equipCtrlSalvar('editar_equipamento',`${obra}: ${t?t.nome:tipoId} = ${q}`);}
+function equipCtrlNovaObra(){if(!exigir(ehFinanceiro()))return;const nome=(prompt('Nome da obra (só do controle de equipamentos):')||'').trim();if(!nome)return;if(S.equipCtrl.obras.some(o=>o.nome.toLowerCase()===nome.toLowerCase()))return toast('⚠️ Obra já existe no controle.');S.equipCtrl.obras.push({nome,obs:'',qtd:{}});equipCtrlSalvar('criar_equipamento','Obra do controle: '+nome);}
+function equipCtrlNovoTipo(){if(!exigir(ehFinanceiro()))return;const nome=(prompt('Nome do equipamento:')||'').trim();if(!nome)return;const preco=num(prompt('Aluguel mensal (R$):','0'));const id=nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')+'-'+uid();S.equipCtrl.tipos.push({id,nome,unidade:'unidade',preco:r2(Math.max(0,preco))});equipCtrlSalvar('criar_equipamento','Tipo de equipamento: '+nome);}
+function equipCtrlTransferirUI(){
+  if(!exigir(ehFinanceiro()))return;
+  const tipoId=g('ecTipo').value,de=g('ecDe').value,para=g('ecPara').value,qtd=g('ecQtd').value;
+  const res=equipCtrlTransferir(S.equipCtrl,tipoId,de,para,qtd);
+  if(!res.ok)return toast('⚠️ '+res.erro);
+  const t=S.equipCtrl.tipos.find(x=>x.id===tipoId),detalhe=`${qtd}× ${t?t.nome:tipoId}: ${de} → ${para}`;
+  S.equipCtrl.historico=S.equipCtrl.historico||[];S.equipCtrl.historico.push({data:hoje(),detalhe});
+  equipCtrlSalvar('mover_equipamento','Transferência controle: '+detalhe);toast('✅ Transferido!');
+}
+function equipCtrlRepasseUI(){
+  if(!exigir(ehFinanceiro()))return;
+  const mes=mesSel(),obra=g('ecRepObra').value,valor=r2(num(g('ecRepValor').value)),data=g('ecRepData').value||hoje(),obs=g('ecRepObs').value.trim();
+  if(valor<=0)return toast('⚠️ Informe o valor do repasse.');
+  const c=S.equipCtrl;c.devidos=c.devidos||{};
+  if(!c.devidos[mes]){c.devidos[mes]={};c.obras.forEach(o=>c.devidos[mes][o.nome]=equipCtrlCustoObra(c,o));}
+  c.repasses=c.repasses||[];c.repasses.push({id:uid(),mes,obra,valor,data,obs});
+  equipCtrlSalvar('editar_equipamento',`Repasse ${obra} ${mes}: ${fmtBRL(valor)}`);toast('✅ Repasse lançado!');
+}
+function equipCtrlExcluirRepasse(id){if(!exigir(ehFinanceiro()))return;confirmar('Excluir este repasse?',()=>{S.equipCtrl.repasses=(S.equipCtrl.repasses||[]).filter(x=>x.id!==id);equipCtrlSalvar('editar_equipamento','Repasse excluído');});}
+
 // ── Equipamentos (patrimônio + locação interna) ───────────────
 function equipLocalAtual(e){
   const movs=S.equipMovs.filter(x=>String(x.equipId)===String(e.id)).sort((a,b)=>a.data.localeCompare(b.data)||String(a.id).localeCompare(String(b.id)));
@@ -4529,8 +4659,9 @@ function renderEquipamentos(){
   if(!papelPode(papelAtual(),'equipamentos'))return `<div class="empty">🔒 Equipamentos é do dono, financeiro e suprimentos.</div>`;
   const mes=mesSel(),fech=equipFechamentoMes(S.equipamentos,S.equipMovs,mes);
   const totalMes=r2(fech.reduce((s,o)=>s+o.total,0)),patrimonio=r2(S.equipamentos.reduce((s,e)=>s+num(e.valorCompra),0));
+  const ctrlHtml=renderEquipCtrl();
   const lista=S.equipamentos.filter(e=>obraOk(equipLocalAtual(e))||equipLocalAtual(e)===EQUIP_LOCAL_DEPOSITO).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
-  let h=`<div class="topbar-tab"><h2 class="sec-title">🏗 Equipamentos — patrimônio e locação interna</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${ehFinanceiro()?'<button class="btn-sm blue" onclick="abrirImportEquip()">⬆ Importar CSV</button><button class="btn-sm gold" onclick="abrirEquip()">+ Equipamento</button>':''}</div></div>
+  let h=ctrlHtml+`<div class="topbar-tab"><h2 class="sec-title">🏗 Equipamentos — patrimônio e locação interna</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${ehFinanceiro()?'<button class="btn-sm blue" onclick="abrirImportEquip()">⬆ Importar CSV</button><button class="btn-sm gold" onclick="abrirEquip()">+ Equipamento</button>':''}</div></div>
   <div class="mini-cards sf"><div class="mini-card"><div class="mc-label">Equipamentos</div><div class="mc-val">${S.equipamentos.length}</div></div>
   ${ehFinanceiro()?`<div class="mini-card"><div class="mc-label">Patrimônio (valor de compra)</div><div class="mc-val amber">${fmtBRL(patrimonio)}</div></div>`:''}
   <div class="mini-card navy"><div class="mc-label" style="color:rgba(255,255,255,.5)">Locação interna em ${MESES[S.mes]}/${S.ano}</div><div class="mc-val gold">${fmtBRL(totalMes)}</div></div></div>
@@ -4711,6 +4842,7 @@ function mapaChaves(){
   // Equipamento completo (com valor de compra) só dono/financeiro; suprimentos
   // lê a visão equipview: sem valor de compra e sem foto.
   S.equipamentos.forEach(e=>{m['equip:'+e.id]=e;const {valorCompra,foto,...visao}=e;m['equipview:'+e.id]=visao;});
+  if(S.equipCtrl)m['equip:controle']=S.equipCtrl;
   return m;
 }
 function setNested(obj,a,b,v){if(v===null||v===undefined){if(obj[a]){delete obj[a][b];if(!Object.keys(obj[a]).length)delete obj[a];}}else{if(!obj[a])obj[a]={};obj[a][b]=v;}}
@@ -4736,7 +4868,7 @@ function setByKey(k,v){
     case 'cx':upsertArr(S.caixa,+a,v);break;
     case 'conta':upsertArr(S.contas,+a,v);break;
     case 'supr':upsertArr(S.suprimentos,+a,v);break;
-    case 'equip':if(!ehSuprimentos())upsertArr(S.equipamentos,+a,v);break;
+    case 'equip':if(a==='controle'){if(!ehSuprimentos())S.equipCtrl=v||null;}else if(!ehSuprimentos())upsertArr(S.equipamentos,+a,v);break;
     case 'equipview':if(ehSuprimentos())upsertArr(S.equipamentos,+a,v);break;
     case 'equipmov':upsertArr(S.equipMovs,+a,v);break;
     case 'confirm':{const obra=decodeURIComponent(b||'');if(v){S.confirmacoes[a]=S.confirmacoes[a]||{};S.confirmacoes[a][obra]=v;}else if(S.confirmacoes[a])delete S.confirmacoes[a][obra];break;}
@@ -4745,7 +4877,7 @@ function setByKey(k,v){
   }
 }
 function aplicarLinhas(rows){
-  S.obras=[];S.funcs=[];S.registros={};S.motivos={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];S.confirmacoes={};S.fechamentos={};S.auditoria=[];_snap={};
+  S.obras=[];S.funcs=[];S.registros={};S.motivos={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.boletos=[];S.forn=[];S.fpag=[];S.custos=[];S.caixa=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.auditoria=[];_snap={};
   rows.forEach(r=>{_snap[r.chave]=JSON.stringify(r.valor);setByKey(r.chave,r.valor);});
   ['funcs','nfs','acordos','contratos','boletos','forn','fpag','custos','caixa','contas','suprimentos','equipamentos','equipMovs'].forEach(c=>S[c].sort((x,y)=>x.id-y.id));S.auditoria.sort((x,y)=>(y.em||'').localeCompare(x.em||''));normalizarDados();
   if(!S.obras.length)S.obras=[...OBRAS_P];
