@@ -725,7 +725,7 @@ function chavePareceServiceRole(k){try{const parte=k.split('.')[1];if(!parte)ret
 function configurarNuvemInicial(){
   const url=(prompt('URL do projeto Supabase (https://SEU-PROJETO.supabase.co):',SUPABASE_URL)||'').trim().replace(/\/$/,'');
   if(!url)return;
-  if(!/^https:\/[a-z0-9-]+\.supabase\.co$/i.test(url)){alert('URL inválida. Use https://SEU-PROJETO.supabase.co');return;}
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)){alert('URL inválida. Use https://SEU-PROJETO.supabase.co');return;}
   const key=(prompt('Chave pública (anon/publishable key) do Supabase. NUNCA cole a service_role:')||'').trim();
   if(!key)return;
   if(chavePareceServiceRole(key)){alert('Essa é a service_role (secreta). Não use no app. Cole a anon/publishable key.');return;}
