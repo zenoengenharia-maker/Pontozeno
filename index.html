@@ -74,8 +74,11 @@ button{cursor:pointer}
 .s-value.gold{color:var(--gold)}.s-value.red{color:#f87171}
 
 /* TABS */
-.tab-nav{display:flex;background:#fff;border-bottom:2px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.tab-nav::-webkit-scrollbar{display:none}
+.tab-nav{display:flex;background:#fff;border-bottom:2px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;cursor:grab}
+.tab-nav.arrastando{cursor:grabbing}
+.tab-nav::-webkit-scrollbar{height:6px}
+.tab-nav::-webkit-scrollbar-thumb{background:#c3c9d9;border-radius:3px}
+.tab-nav::-webkit-scrollbar-track{background:#eef1f6}
 .tab-btn{background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;padding:11px 14px;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;transition:all .2s;flex-shrink:0}
 .tab-btn.active{color:var(--navy);border-bottom-color:var(--gold)}
 
@@ -3145,7 +3148,7 @@ function mudarAba(aba,btn){if(ehLider()&&!['ponto','equipamentos'].includes(aba)
   if(ehSuprimentos()&&!['suprimentos','equipamentos','config'].includes(aba))return negar('Suprimentos acessa só Suprimentos e Equipamentos.');
   if(ehConsulta()&&['contas','suprimentos','equipamentos'].includes(aba))return negar('Consulta não acessa contas, suprimentos nem equipamentos.');
   if(aba==='contratos'&&!ehFinanceiro())return negar('Contratos e documentos são do dono e do financeiro.');
-  if(['contas'].includes(aba)&&!ehFinanceiro())return negar('Contas são do dono e do financeiro.');S.aba=aba;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();summary();window.scrollTo(0,0);}
+  if(['contas'].includes(aba)&&!ehFinanceiro())return negar('Contas são do dono e do financeiro.');S.aba=aba;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');try{btn.scrollIntoView({block:'nearest',inline:'nearest'});}catch(_){}render();summary();window.scrollTo(0,0);}
 
 // ═══ SUMMARY ═══════════════════════════════════════════════════
 function summary(){
@@ -5796,6 +5799,21 @@ async function alterarSenhaNuvem(){
   if(!error)render();
 }
 
+
+// ═══ ROLAGEM DAS ABAS (21/12/2026) ═════════════════════════════
+// Barra de abas rola na horizontal: rodinha do mouse sobre ela vira
+// rolagem lateral, arrastar com o mouse também, e a aba ativa sempre
+// rola pra dentro da tela ao ser selecionada.
+(function(){
+  const nav=document.querySelector('.tab-nav');if(!nav)return;
+  nav.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){nav.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});
+  let down=false,sx=0,sl=0,moved=false;
+  nav.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;moved=false;sx=e.clientX;sl=nav.scrollLeft;nav.classList.add('arrastando');});
+  nav.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx;if(Math.abs(dx)>4)moved=true;nav.scrollLeft=sl-dx;});
+  const fim=()=>{down=false;nav.classList.remove('arrastando');};
+  nav.addEventListener('pointerup',fim);nav.addEventListener('pointercancel',fim);nav.addEventListener('pointerleave',fim);
+  nav.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);
+})();
 
 // ═══ BOOT ══════════════════════════════════════════════════════
 window.addEventListener('load',()=>{carregar();prepararLogin();if(NUVEM_CFG&&sb&&sb.auth.onAuthStateChange)sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')abrirNovaSenha();});if(detectarRecuperacaoSenha())return;if(NUVEM_CFG)iniciarNuvem();else restaurarSessaoLocal();});
