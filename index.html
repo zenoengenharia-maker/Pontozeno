@@ -406,6 +406,7 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
     <button class="tab-btn" data-aba="pagamentos" onclick="mudarAba('pagamentos',this)">💳 Pagamentos</button>
     <button class="tab-btn" data-aba="nf" onclick="mudarAba('nf',this)">🧾 Notas Fiscais</button>
     <button class="tab-btn" data-aba="contratos" onclick="mudarAba('contratos',this)">📑 Contratos</button>
+    <button class="tab-btn" data-aba="juridico" onclick="mudarAba('juridico',this)">⚖️ Jurídico</button>
     <button class="tab-btn" data-aba="boletos" onclick="mudarAba('boletos',this)">📄 Boletos</button>
     <button class="tab-btn" data-aba="forn" onclick="mudarAba('forn',this)">🏭 Fornecedores</button>
     <button class="tab-btn" data-aba="custos" onclick="mudarAba('custos',this)">🧰 Custos</button>
@@ -750,6 +751,37 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.45;cur
   </div>
 </div>
 
+<!-- MODAL DOCUMENTO JURÍDICO -->
+<div id="modalJur" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header"><h3 id="jurTitle">Novo documento jurídico</h3><button class="modal-close" onclick="fechar('modalJur')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-field"><label>Título</label><input id="jurTitulo" type="text" placeholder="Ex.: Contrato de prestação — Condomínio X, Relatório mensal dez/2026, Notificação extrajudicial..."/></div>
+      <div class="form-row">
+        <div class="form-field"><label>Categoria</label><select id="jurCategoria"><option value="contrato_elaborado">📝 Contrato elaborado</option><option value="processo">⚖️ Processo</option><option value="relatorio_mensal">📊 Relatório mensal</option><option value="relatorio_quinzenal">📊 Relatório quinzenal</option><option value="notificacao">📨 Notificação / ofício</option><option value="juridico_geral">📜 Jurídico geral (procuração, acordo, seguro)</option><option value="obra">🏗 Obra (ART, alvará, CNO, medição, aditivo, diário, entrega)</option><option value="seguranca">🦺 Segurança do trabalho (PGR, PCMSO, ASO, EPI, NR)</option><option value="folha_encargos">💼 Folha e encargos (ponto, holerite, FGTS/INSS, férias, 13º, rescisão)</option><option value="subempreiteiro">🤝 Subempreiteiro (contrato, CNPJ, certidões, FGTS/INSS)</option><option value="fiscal">🧾 Fiscal (guia, parcelamento)</option><option value="doc_colaborador">👷 Documento de colaborador</option><option value="contrato_terceirizado">🤝 Contrato terceirizado</option><option value="contrato">📑 Contrato</option><option value="outros">📁 Outros</option></select></div>
+        <div class="form-field"><label>Data</label><input id="jurData" type="date"/></div>
+      </div>
+      <div class="form-field"><label>Relacionado a (cliente, condomínio, colaborador, contrato...)</label><input id="jurParte" type="text" placeholder="Ex.: Condomínio Alto dos Franceses"/></div>
+      <div class="form-row">
+        <div class="form-field"><label>Empresa / CNPJ</label><input id="jurEmpresa" type="text" placeholder="Ex.: Zeno — 63.505.862/0001-96"/></div>
+        <div class="form-field"><label>Responsável</label><input id="jurResponsavel" type="text" placeholder="Ex.: Marcelo Caldas"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Valor (R$, opcional)</label><input id="jurValor" type="number" step="0.01" min="0" placeholder="0,00"/></div>
+        <div class="form-field"><label>Status</label><select id="jurStatus"><option value="ativo">Ativo</option><option value="pendente">Pendente</option><option value="concluido">Concluído</option><option value="arquivado">Arquivado</option></select></div>
+      </div>
+      <div class="form-field"><label>Validade / vencimento / próximo prazo (opcional)</label><input id="jurValidade" type="date"/><p class="hint">Se preencher, o app alerta em faixas: 30, 15 e 5 dias antes, e destaca quando vencer. Em processo, use como próximo prazo ou audiência.</p></div>
+      <div class="form-field"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input id="jurSigilo" type="checkbox" style="width:auto"/> 🔒 Documento restrito (LGPD — ex.: exame/ASO de saúde)</label><p class="hint">Restrito: só o dono e o financeiro veem. O jurídico não enxerga nem o registro.</p></div>
+      <div class="form-field"><label>Arquivo (PDF ou foto, máx. 8 MB)</label><input id="jurFile" type="file" accept="image/*,application/pdf,.xml,text/xml"/><div id="jurAnexoAtual" style="font-size:11px;color:var(--muted);margin-top:4px"></div></div>
+      <div class="form-field"><label>Observações</label><textarea id="jurObs" style="height:50px;resize:none"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm gray" onclick="fechar('modalJur')">Cancelar</button>
+      <button class="btn-sm gold" onclick="salvarJur()">✓ Salvar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL BOLETO -->
 <div id="modalBol" class="modal-overlay" style="display:none">
   <div class="modal-box">
@@ -1065,7 +1097,7 @@ const FUNCS_P=[
 ];
 
 // ═══ ESTADO ════════════════════════════════════════════════════
-let S={usuarios:[],usuarioAtual:null,auditoria:[],confirmacoes:{},fechamentos:{},obras:[...OBRAS_P],funcs:[],registros:{},motivos:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],contratos:[],documentos:[],boletos:[],forn:[],itens:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null,fornBusca:'',itemEdit:null,cadRapido:null,contas:[],suprimentos:[],equipamentos:[],equipMovs:[],equipCtrl:null,contaTipo:'pagar',contaFiltroStatus:'todas',contaEdit:null,contaBaixaId:null,suprEdit:null,suprAcao:null,equipEdit:null,equipMovEdit:null,papel:'consulta',permObras:null,email:'',nuvemAtiva:false};
+let S={usuarios:[],usuarioAtual:null,auditoria:[],confirmacoes:{},fechamentos:{},obras:[...OBRAS_P],funcs:[],registros:{},motivos:{},pagamentos:{},ocorrencias:{},mes:new Date().getMonth(),ano:new Date().getFullYear(),obra:'Todas',aba:'ponto',confirmCb:null,editingId:null,ocFuncSel:null,cfg:JSON.parse(JSON.stringify(CFG_DEF)),nfs:[],acordos:[],contratos:[],documentos:[],juridico:[],boletos:[],forn:[],itens:[],fpag:[],custos:[],caixa:[],verTodos:false,lancMode:null,lancEdit:null,nfEdit:null,acEdit:null,cxEdit:null,fnEdit:null,fornBusca:'',itemEdit:null,cadRapido:null,contas:[],suprimentos:[],equipamentos:[],equipMovs:[],equipCtrl:null,contaTipo:'pagar',contaFiltroStatus:'todas',contaEdit:null,contaBaixaId:null,suprEdit:null,suprAcao:null,equipEdit:null,equipMovEdit:null,papel:'consulta',permObras:null,email:'',nuvemAtiva:false};
 let sheetsApiKey='',sheetsId='';
 
 // ═══ STORAGE ═══════════════════════════════════════════════════
@@ -1124,13 +1156,14 @@ function filtrados(){const ok=f=>f.status!=='Demitido'&&(!S.permObras||!S.permOb
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2800);}
 
 // ═══ AJUSTES: USUÁRIOS, PERMISSÕES, AUDITORIA, PRESENÇA E FECHAMENTO ═══
-const PAPEIS={dono:'Dono',financeiro:'Financeiro',lider:'Líder',suprimentos:'Suprimentos',consulta:'Consulta',admin:'Dono',ponto:'Líder'};
+const PAPEIS={dono:'Dono',financeiro:'Financeiro',lider:'Líder',suprimentos:'Suprimentos',juridico:'Jurídico',consulta:'Consulta',admin:'Dono',ponto:'Líder'};
 function papelAtual(){return {admin:'dono',ponto:'lider'}[S.papel]||S.papel||'consulta';}
 const ehDono=()=>papelAtual()==='dono';
 const ehFinanceiro=()=>['dono','financeiro'].includes(papelAtual());
 const ehLider=()=>papelAtual()==='lider';
 const ehConsulta=()=>papelAtual()==='consulta';
 const ehSuprimentos=()=>papelAtual()==='suprimentos';
+const ehJuridico=()=>papelAtual()==='juridico';
 function podeObra(obra){return !ehLider()||!S.permObras||!S.permObras.length||S.permObras.includes(obra);}
 function negar(msg){toast('⛔ '+(msg||'Sem permissão para esta ação.'));return false;}
 function exigir(cond,msg){return cond?true:negar(msg);}
@@ -1143,7 +1176,7 @@ function registrarAuditoria(acao,entidade,detalhe,antes,depois){
   try{LS.set('z_audit',S.auditoria);}catch{}
 }
 // ── Notificações pro dono: movimentações de líder/financeiro (auditoria) ──
-const ACAO_LABEL={confirmar_semana:'confirmou a semana',alterar_ponto:'mexeu no ponto',editar_funcionario:'editou funcionário',criar_funcionario:'cadastrou funcionário',excluir_funcionario:'excluiu funcionário',status_ciclo:'mudou o status do ciclo/fechamento',alterar_pagamento:'mexeu em pagamento',alterar_nf:'mexeu em nota fiscal',excluir_nf:'excluiu nota fiscal',criar_obra:'criou obra',excluir_obra:'excluiu obra',alterar_calendario:'alterou o calendário',importar_local_nuvem:'enviou os dados locais pra nuvem',importar_backup:'importou backup',reset_dados:'resetou os dados',exportar_c6:'exportou a planilha C6 de salários via Pix',criar_conta:'criou conta a pagar/receber',editar_conta:'editou conta',baixar_conta:'deu baixa em conta',cancelar_conta:'cancelou conta',excluir_conta:'excluiu conta',gerar_contas_folha:'gerou contas da folha aprovada',criar_solicitacao:'criou solicitação de compra',editar_solicitacao:'editou solicitação de compra',cotar_compra:'lançou orçamento de compra',aprovar_compra:'aprovou compra',registrar_compra:'registrou compra',lancar_nf_compra:'lançou nota fiscal de compra',entregar_compra:'registrou entrega/destino de compra',cancelar_solicitacao:'cancelou solicitação de compra',criar_equipamento:'cadastrou equipamento',editar_equipamento:'editou equipamento',mover_equipamento:'movimentou equipamento',fechar_equipamentos:'fechou o mês de equipamentos',importar_equipamentos:'importou equipamentos',importar_planilha_equipamentos:'importou equipamentos da planilha',excluir_equipamento:'excluiu equipamento',transferir_equipamento:'transferiu equipamento',confirmar_recebimento_equipamento:'confirmou recebimento de equipamento',criar_contrato:'criou contrato',editar_contrato:'editou contrato',excluir_contrato:'excluiu contrato',anexar_documento:'anexou documento no contrato',editar_documento:'editou documento do contrato',excluir_documento:'excluiu documento do contrato',cadastrar_fornecedor:'cadastrou fornecedor',editar_fornecedor:'editou fornecedor',excluir_fornecedor:'excluiu fornecedor',cadastrar_item:'cadastrou item do catálogo',editar_item:'editou item do catálogo',excluir_item:'excluiu item do catálogo'};
+const ACAO_LABEL={confirmar_semana:'confirmou a semana',alterar_ponto:'mexeu no ponto',editar_funcionario:'editou funcionário',criar_funcionario:'cadastrou funcionário',excluir_funcionario:'excluiu funcionário',status_ciclo:'mudou o status do ciclo/fechamento',alterar_pagamento:'mexeu em pagamento',alterar_nf:'mexeu em nota fiscal',excluir_nf:'excluiu nota fiscal',criar_obra:'criou obra',excluir_obra:'excluiu obra',alterar_calendario:'alterou o calendário',importar_local_nuvem:'enviou os dados locais pra nuvem',importar_backup:'importou backup',reset_dados:'resetou os dados',exportar_c6:'exportou a planilha C6 de salários via Pix',criar_conta:'criou conta a pagar/receber',editar_conta:'editou conta',baixar_conta:'deu baixa em conta',cancelar_conta:'cancelou conta',excluir_conta:'excluiu conta',gerar_contas_folha:'gerou contas da folha aprovada',criar_solicitacao:'criou solicitação de compra',editar_solicitacao:'editou solicitação de compra',cotar_compra:'lançou orçamento de compra',aprovar_compra:'aprovou compra',registrar_compra:'registrou compra',lancar_nf_compra:'lançou nota fiscal de compra',entregar_compra:'registrou entrega/destino de compra',cancelar_solicitacao:'cancelou solicitação de compra',criar_equipamento:'cadastrou equipamento',editar_equipamento:'editou equipamento',mover_equipamento:'movimentou equipamento',fechar_equipamentos:'fechou o mês de equipamentos',importar_equipamentos:'importou equipamentos',importar_planilha_equipamentos:'importou equipamentos da planilha',excluir_equipamento:'excluiu equipamento',transferir_equipamento:'transferiu equipamento',confirmar_recebimento_equipamento:'confirmou recebimento de equipamento',criar_contrato:'criou contrato',editar_contrato:'editou contrato',excluir_contrato:'excluiu contrato',anexar_documento:'anexou documento no contrato',editar_documento:'editou documento do contrato',excluir_documento:'excluiu documento do contrato',cadastrar_fornecedor:'cadastrou fornecedor',editar_fornecedor:'editou fornecedor',excluir_fornecedor:'excluiu fornecedor',cadastrar_item:'cadastrou item do catálogo',editar_item:'editou item do catálogo',excluir_item:'excluiu item do catálogo',anexar_juridico:'anexou documento jurídico',editar_juridico:'editou documento jurídico',excluir_juridico:'excluiu documento jurídico'};
 function movimentacoesEquipe(){return (S.auditoria||[]).filter(a=>a&&a.usuario&&a.usuario!==(S.email||'')&&a.papel!=='dono').sort((x,y)=>(y.em||'').localeCompare(x.em||''));}
 function notifVistoEm(){try{return localStorage.getItem('z_notif_visto')||'';}catch{return '';}}
 function atualizarBadgeNotif(){const b=g('btnNotif'),bd=g('notifBadge');if(!b||!bd)return;const dono=ehDono();b.style.display=dono?'':'none';if(!dono)return;const visto=notifVistoEm();const n=movimentacoesEquipe().filter(a=>(a.em||'')>visto).length;bd.textContent=n>99?'99+':n;bd.style.display=n?'flex':'none';}
@@ -3048,10 +3081,11 @@ function aplicarPermissoesUI(){
     document.querySelectorAll('#appMain button').forEach(b=>{if(!/PDF|CSV|Excel|Ver|Baixar|recibo|🧾|📎/i.test(b.textContent))b.disabled=true;});}
   if(ehLider()&&!['ponto','equipamentos'].includes(S.aba)){S.aba='ponto';}
   document.body.classList.toggle('modo-suprimentos',ehSuprimentos());
-  const abasOk=ehLider()?['ponto','equipamentos']:ehSuprimentos()?['suprimentos','equipamentos','forn','config']:ehConsulta()?null:['ponto','folha','pagamentos','nf','contratos','boletos','forn','custos','acordos','caixa','contas','suprimentos','equipamentos','ocorrencias','relatorios','equipe','config'];
-  document.querySelectorAll('.tab-btn').forEach(b=>{const a=b.dataset.aba;b.classList.toggle('oculta',ehConsulta()?['contas','suprimentos','equipamentos','contratos'].includes(a):!abasOk.includes(a));});
+  const abasOk=ehLider()?['ponto','equipamentos']:ehSuprimentos()?['suprimentos','equipamentos','forn','config']:ehJuridico()?['juridico','config']:ehConsulta()?null:['ponto','folha','pagamentos','nf','contratos','juridico','boletos','forn','custos','acordos','caixa','contas','suprimentos','equipamentos','ocorrencias','relatorios','equipe','config'];
+  document.querySelectorAll('.tab-btn').forEach(b=>{const a=b.dataset.aba;b.classList.toggle('oculta',ehConsulta()?['contas','suprimentos','equipamentos','contratos','juridico'].includes(a):!abasOk.includes(a));});
   if(ehSuprimentos()&&!['suprimentos','equipamentos','forn','config'].includes(S.aba))S.aba='suprimentos';
-  if(ehConsulta()&&['contas','suprimentos','equipamentos','contratos'].includes(S.aba))S.aba='ponto';
+  if(ehJuridico()&&!['juridico','config'].includes(S.aba))S.aba='juridico';
+  if(ehConsulta()&&['contas','suprimentos','equipamentos','contratos','juridico'].includes(S.aba))S.aba='ponto';
 }
 function secaoUsuarios(){
   if(S.nuvemAtiva)return secaoPerfisNuvem();
@@ -3061,7 +3095,7 @@ function secaoUsuarios(){
   <p style="font-size:10px;color:var(--muted);line-height:1.5;margin-bottom:10px">Login individual neste aparelho. Líder só confirma a própria obra; Financeiro confere e lança; Consulta só vê; só o Dono aprova, configura Sheets e reseta.</p>
   <input type="hidden" id="usrId"/>
   <div class="form-row"><div class="form-field"><label>Nome</label><input id="usrNome" type="text"/></div><div class="form-field"><label>E-mail</label><input id="usrEmail" type="email"/></div></div>
-  <div class="form-row"><div class="form-field"><label>Perfil</label><select id="usrPapel"><option value="dono">Dono</option><option value="financeiro">Financeiro</option><option value="lider">Líder</option><option value="suprimentos">Suprimentos</option><option value="consulta">Consulta</option></select></div><div class="form-field"><label>Obras do líder (separar por vírgula)</label><input id="usrObras" type="text" placeholder="Ex.: Mikonos"/></div></div>
+  <div class="form-row"><div class="form-field"><label>Perfil</label><select id="usrPapel"><option value="dono">Dono</option><option value="financeiro">Financeiro</option><option value="lider">Líder</option><option value="suprimentos">Suprimentos</option><option value="juridico">Jurídico</option><option value="consulta">Consulta</option></select></div><div class="form-field"><label>Obras do líder (separar por vírgula)</label><input id="usrObras" type="text" placeholder="Ex.: Mikonos"/></div></div>
   <div class="form-field"><label>Senha (obrigatória ao criar; em branco mantém ao editar)</label><input id="usrSenha" type="password" autocomplete="new-password"/></div>
   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-sm gray" onclick="limparUsuario()">Limpar</button><button class="btn-sm gold" onclick="salvarUsuario()">✓ Salvar usuário</button></div>
   <div style="margin-top:12px">${lista}</div></div>`;
@@ -3153,6 +3187,8 @@ function mudarAba(aba,btn){if(ehLider()&&!['ponto','equipamentos'].includes(aba)
   if(ehSuprimentos()&&!['suprimentos','equipamentos','config'].includes(aba))return negar('Suprimentos acessa só Suprimentos e Equipamentos.');
   if(ehConsulta()&&['contas','suprimentos','equipamentos'].includes(aba))return negar('Consulta não acessa contas, suprimentos nem equipamentos.');
   if(aba==='contratos'&&!ehFinanceiro())return negar('Contratos e documentos são do dono e do financeiro.');
+  if(ehJuridico()&&!['juridico','config'].includes(aba))return negar('Jurídico acessa só a Gestão Jurídica.');
+  if(aba==='juridico'&&!(ehFinanceiro()||ehJuridico()))return negar('Gestão Jurídica é do dono, do financeiro e do jurídico.');
   if(['contas'].includes(aba)&&!ehFinanceiro())return negar('Contas são do dono e do financeiro.');S.aba=aba;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');try{btn.scrollIntoView({block:'nearest',inline:'nearest'});}catch(_){}render();summary();window.scrollTo(0,0);}
 
 // ═══ SUMMARY ═══════════════════════════════════════════════════
@@ -3171,7 +3207,7 @@ function summary(){
 }
 
 // ═══ RENDER ════════════════════════════════════════════════════
-function render(){const m=document.getElementById('appMain');const map={ponto:renderPonto,folha:renderFolha,pagamentos:renderPagamentos,nf:renderNF,forn:()=>renderLanc('forn'),custos:()=>renderLanc('custos'),acordos:renderAcordos,contratos:renderContratos,boletos:renderBoletos,caixa:renderCaixa,contas:renderContas,suprimentos:renderSuprimentos,equipamentos:renderEquipamentos,ocorrencias:renderOcorrencias,relatorios:renderRelatorios,equipe:renderEquipe,config:renderConfig};m.innerHTML=(map[S.aba]||renderPonto)();aplicarPermissoesUI();if(S.aba==='equipamentos')carregarThumbsTransf();}
+function render(){const m=document.getElementById('appMain');const map={ponto:renderPonto,folha:renderFolha,pagamentos:renderPagamentos,nf:renderNF,forn:()=>renderLanc('forn'),custos:()=>renderLanc('custos'),acordos:renderAcordos,contratos:renderContratos,juridico:renderJuridico,boletos:renderBoletos,caixa:renderCaixa,contas:renderContas,suprimentos:renderSuprimentos,equipamentos:renderEquipamentos,ocorrencias:renderOcorrencias,relatorios:renderRelatorios,equipe:renderEquipe,config:renderConfig};m.innerHTML=(map[S.aba]||renderPonto)();aplicarPermissoesUI();if(S.aba==='equipamentos')carregarThumbsTransf();}
 
 // ── PONTO ─────────────────────────────────────────────────────
 function renderPonto(){
@@ -3496,7 +3532,7 @@ function pedirResetDados(){
   if(!exigir(ehDono(),'Só o dono pode resetar os dados.'))return;
   const digitado=prompt('⚠️ Isso apaga TODOS os dados operacionais (usuários são mantidos). Para confirmar, digite APAGAR:');
   if(digitado!=='APAGAR'){toast('Reset cancelado.');return;}
-  S.obras=[...OBRAS_P];S.funcs=JSON.parse(JSON.stringify(FUNCS_P));S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.documentos=[];S.boletos=[];S.forn=[];S.itens=[];S.fpag=[];S.custos=[];S.caixa=[];S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];
+  S.obras=[...OBRAS_P];S.funcs=JSON.parse(JSON.stringify(FUNCS_P));S.registros={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.documentos=[];S.juridico=[];S.boletos=[];S.forn=[];S.itens=[];S.fpag=[];S.custos=[];S.caixa=[];S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.contas=[];S.suprimentos=[];S.equipamentos=[];S.equipMovs=[];
   normalizarDados();registrarAuditoria('reset_dados','sistema','Reset confirmado pelo dono');salvar();atualizarSelObra();render();summary();toast('✅ Dados resetados.');
 }
 
@@ -3556,13 +3592,13 @@ function obraEmUso(o){return S.funcs.some(f=>f.obra===o)||S.nfs.some(x=>x.obra==
 function carregarNovos(){
   const c=LS.get('z_cfg',{});
   S.cfg={...CFG_DEF,...c,ret:{...CFG_DEF.ret,...(c.ret||{})}};
-  S.contas=LS.get('z_contas',[]);S.suprimentos=LS.get('z_supr',[]);S.equipamentos=LS.get('z_equip',[]);S.equipMovs=LS.get('z_equipmov',[]);S.equipCtrl=LS.get('z_equipctrl',null);S.nfs=LS.get('z_nf',[]);S.acordos=LS.get('z_acordos',[]);S.contratos=LS.get('z_contratos',[]);S.documentos=LS.get('z_docs',[]);S.boletos=LS.get('z_boletos',[]);S.forn=LS.get('z_forn',[]);S.itens=LS.get('z_itens',[]);S.fpag=LS.get('z_fpag',[]);S.custos=LS.get('z_custos',[]);S.caixa=LS.get('z_caixa',[]);
+  S.contas=LS.get('z_contas',[]);S.suprimentos=LS.get('z_supr',[]);S.equipamentos=LS.get('z_equip',[]);S.equipMovs=LS.get('z_equipmov',[]);S.equipCtrl=LS.get('z_equipctrl',null);S.nfs=LS.get('z_nf',[]);S.acordos=LS.get('z_acordos',[]);S.contratos=LS.get('z_contratos',[]);S.documentos=LS.get('z_docs',[]);S.juridico=LS.get('z_jur',[]);S.boletos=LS.get('z_boletos',[]);S.forn=LS.get('z_forn',[]);S.itens=LS.get('z_itens',[]);S.fpag=LS.get('z_fpag',[]);S.custos=LS.get('z_custos',[]);S.caixa=LS.get('z_caixa',[]);
   if(!LS.get('z_cyc2',false)){migrarRegistros();LS.set('z_cyc2',true);}
   const t=new Date();let m=t.getMonth(),a=t.getFullYear();
   if(t.getDate()<S.cfg.diaInicio){m--;if(m<0){m=11;a--;}}
   S.mes=m;S.ano=a;
 }
-function salvarNovos(){LS.set('z_contas',S.contas);LS.set('z_supr',S.suprimentos);LS.set('z_equip',S.equipamentos);LS.set('z_equipmov',S.equipMovs);LS.set('z_equipctrl',S.equipCtrl);LS.set('z_cfg',S.cfg);LS.set('z_nf',S.nfs);LS.set('z_acordos',S.acordos);LS.set('z_contratos',S.contratos);LS.set('z_docs',S.documentos);LS.set('z_boletos',S.boletos);LS.set('z_forn',S.forn);LS.set('z_itens',S.itens);LS.set('z_fpag',S.fpag);LS.set('z_custos',S.custos);LS.set('z_caixa',S.caixa);}
+function salvarNovos(){LS.set('z_contas',S.contas);LS.set('z_supr',S.suprimentos);LS.set('z_equip',S.equipamentos);LS.set('z_equipmov',S.equipMovs);LS.set('z_equipctrl',S.equipCtrl);LS.set('z_cfg',S.cfg);LS.set('z_nf',S.nfs);LS.set('z_acordos',S.acordos);LS.set('z_contratos',S.contratos);LS.set('z_docs',S.documentos);LS.set('z_jur',S.juridico);LS.set('z_boletos',S.boletos);LS.set('z_forn',S.forn);LS.set('z_itens',S.itens);LS.set('z_fpag',S.fpag);LS.set('z_custos',S.custos);LS.set('z_caixa',S.caixa);}
 // Dados antigos eram por dia do mês calendário (1..31). Converte para data ISO dentro do ciclo certo.
 function migrarRegistros(){
   const D=S.cfg.diaInicio,novo={};
@@ -3894,7 +3930,7 @@ async function anexoRemover(a){
   try{await IDB.del(a.id);}catch{}
 }
 async function anexosParaNuvem(){ // sobe para a nuvem o que estava só neste aparelho
-  try{for(const k of await IDB.keys()){const b=await IDB.get(k);if(!b)continue;const doc=(S.documentos||[]).find(d=>d.anexo&&d.anexo.id===k);const supr=(S.suprimentos||[]).find(x=>x.compra&&x.compra.nfAnexo&&x.compra.nfAnexo.id===k);const meta=doc?doc.anexo:(supr?supr.compra.nfAnexo:null);const bk=meta?anexoBucket(meta):'comprovantes',cam=meta?anexoCaminho(meta):k;const {error}=await sb.storage.from(bk).upload(cam,b,{contentType:b.type,upsert:true});if(!error)await IDB.del(k);}}catch(e){console.error(e);}
+  try{for(const k of await IDB.keys()){const b=await IDB.get(k);if(!b)continue;const doc=(S.documentos||[]).find(d=>d.anexo&&d.anexo.id===k);const jur=(S.juridico||[]).find(d=>d.anexo&&d.anexo.id===k);const supr=(S.suprimentos||[]).find(x=>x.compra&&x.compra.nfAnexo&&x.compra.nfAnexo.id===k);const meta=doc?doc.anexo:(jur?jur.anexo:(supr?supr.compra.nfAnexo:null));const bk=meta?anexoBucket(meta):'comprovantes',cam=meta?anexoCaminho(meta):k;const {error}=await sb.storage.from(bk).upload(cam,b,{contentType:b.type,upsert:true});if(!error)await IDB.del(k);}}catch(e){console.error(e);}
 }
 let _anexoUrl=null;
 async function verAnexo(a){
@@ -4177,6 +4213,72 @@ function delDoc(id){
   confirmar(`Excluir o documento <strong>${esc(doc.titulo)}</strong> e o arquivo anexado?`,async()=>{await anexoRemover(doc.anexo);S.documentos=S.documentos.filter(x=>x.id!==id);registrarAuditoria('excluir_documento','documento',doc.titulo,doc,null);salvar();render();toast('🗑 Documento excluído.');});
 }
 
+// ── Gestão Jurídica (23/12/2026) ──────────────────────────────
+// Tudo do jurídico num lugar só: contratos elaborados pelo jurídico,
+// relatórios mensais e quinzenais, notificações, documentos de
+// colaboradores, contratos terceirizados e demais contratos.
+// Acesso: dono, financeiro e o papel 'juridico' (Marcelo). Anexos vão
+// pro bucket 'documentos', prefixo 'juridico/' — o jurídico só alcança
+// esse prefixo (trava no banco); excluir é só do dono.
+S.jurEdit=null;S.jurBusca='';S.jurCat='todas';
+const JUR_CATS=[['contrato_elaborado','📝 Contratos elaborados'],['processo','⚖️ Processos'],['relatorio_mensal','📊 Relatórios mensais'],['relatorio_quinzenal','📊 Relatórios quinzenais'],['notificacao','📨 Notificações e ofícios'],['juridico_geral','📜 Jurídico geral (procurações, acordos, seguros)'],['obra','🏗 Obras (ART/RRT, alvarás, CNO, medições, aditivos, diário, entregas)'],['seguranca','🦺 Segurança do trabalho (PGR, PCMSO, ASO, EPI, NR-18/35)'],['folha_encargos','💼 Folha e encargos (ponto, holerites, FGTS/INSS, férias, 13º, rescisões)'],['subempreiteiro','🤝 Subempreiteiros (contrato, CNPJ, certidões, FGTS/INSS)'],['fiscal','🧾 Fiscal (guias e parcelamentos)'],['doc_colaborador','👷 Documentos de colaboradores'],['contrato_terceirizado','🤝 Contratos terceirizados'],['contrato','📑 Contratos'],['outros','📁 Outros']];
+const JUR_STATUS={ativo:'Ativo',pendente:'Pendente',concluido:'Concluído',arquivado:'Arquivado'};
+const jurCatLabel=k=>(JUR_CATS.find(c=>c[0]===k)||['','📁 Outros'])[1];
+const ehJurAcesso=()=>ehFinanceiro()||ehJuridico();
+function jurDias(validade){if(!validade)return null;return Math.round((parseISO(validade)-parseISO(hoje()))/86400000);}
+function jurFaixa(d){ // faixas de alerta do Marcelo: vencido, 5, 15 e 30 dias
+  const dias=jurDias(d.validade);if(dias===null)return '';
+  if(dias<0)return 'vencido';if(dias<=5)return 'd5';if(dias<=15)return 'd15';if(dias<=30)return 'd30';return '';
+}
+function renderJuridico(){
+  let h=`<div class="topbar-tab"><h2 class="sec-title">⚖️ Gestão Jurídica</h2>${ehJurAcesso()?'<button class="btn-sm gold" onclick="abrirJur()">+ Novo documento</button>':''}</div>`;
+  // LGPD: documento restrito (sigilo) não aparece pro jurídico — nem na lista.
+  const visiveis=(S.juridico||[]).filter(d=>!(ehJuridico()&&d.sigilo));
+  const alertas=visiveis.map(d=>({...d,faixa:jurFaixa(d)})).filter(d=>d.faixa);
+  if(alertas.length){const ic={vencido:'🔴',d5:'🔴',d15:'🟠',d30:'🟡'};const ord={vencido:0,d5:1,d15:2,d30:3};alertas.sort((a,b)=>ord[a.faixa]-ord[b.faixa]||(a.validade||'').localeCompare(b.validade||''));h+=`<div class="alert-panel"><b>⏰ Prazos jurídicos (${alertas.length}):</b> ${alertas.slice(0,10).map(a=>`${ic[a.faixa]} ${esc(a.titulo)} — ${a.faixa==='vencido'?'venceu em':a.faixa==='d5'?'vence em até 5 dias ('+fmtData(a.validade)+')':a.faixa==='d15'?'vence em até 15 dias ('+fmtData(a.validade)+')':'vence em '+fmtData(a.validade)}`).join(' · ')}</div>`;}
+  h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><input type="text" placeholder="🔎 Buscar (título, relacionado, empresa, responsável, observação)..." value="${esc(S.jurBusca)}" onchange="S.jurBusca=this.value;render()" style="flex:1;min-width:170px;border:1px solid var(--border);border-radius:8px;padding:8px"/><select onchange="S.jurCat=this.value;render()" style="border:1px solid var(--border);border-radius:8px;padding:8px"><option value="todas" ${S.jurCat==='todas'?'selected':''}>🗂 Todas as categorias</option>${JUR_CATS.map(([k,l])=>`<option value="${k}" ${S.jurCat===k?'selected':''}>${l}</option>`).join('')}</select></div>`;
+  const b=(S.jurBusca||'').toLowerCase();
+  const lista=visiveis.filter(d=>(S.jurCat==='todas'||d.categoria===S.jurCat)&&(!b||((d.titulo||'')+' '+(d.parte||'')+' '+(d.empresa||'')+' '+(d.responsavel||'')+' '+(d.obs||'')+' '+(d.por||'')).toLowerCase().includes(b))).sort((x,y)=>(y.data||'').localeCompare(x.data||'')||(y.id-x.id));
+  if(!lista.length)return h+`<div class="empty">Nenhum documento jurídico ${(S.jurBusca||S.jurCat!=='todas')?'no filtro atual':'ainda'}.<br>Toque em <strong>+ Novo documento</strong>: contratos elaborados, relatórios mensais/quinzenais, notificações, documentos de colaboradores e contratos terceirizados ficam todos aqui.</div>`;
+  JUR_CATS.map(c=>c[0]).filter(k=>S.jurCat==='todas'||k===S.jurCat).forEach(k=>{
+    const rs=lista.filter(d=>d.categoria===k);if(!rs.length)return;
+    h+=`<div style="font-size:11px;font-weight:700;margin:10px 0 4px">${jurCatLabel(k)} <span style="color:var(--muted);font-weight:400">(${rs.length})</span></div>`;
+    rs.forEach(d=>{
+      const fx=jurFaixa(d),stLbl={ativo:'b-blue',pendente:'b-amber',concluido:'b-green',arquivado:'b-gray'}[d.status||'ativo'];
+      h+=`<div class="lanc"><div class="row-between"><div><div class="lanc-nome">${esc(d.titulo)} <span class="badge ${stLbl}">${JUR_STATUS[d.status||'ativo']}</span>${d.sigilo?' <span class="badge b-red">🔒 Restrito</span>':''}</div><div style="font-size:10px;color:var(--muted);margin-top:3px">${d.parte?esc(d.parte)+' · ':''}${d.empresa?esc(d.empresa)+' · ':''}📅 ${fmtData(d.data)}${d.validade?` · prazo/validade: <strong style="color:${fx==='vencido'||fx==='d5'?'var(--red)':fx==='d15'?'#d97706':'inherit'}">${fmtData(d.validade)}${fx==='vencido'?' (VENCIDO)':fx==='d5'?' (≤5 dias)':fx==='d15'?' (≤15 dias)':fx==='d30'?' (≤30 dias)':''}</strong>`:''}${d.valor?`<br>💰 ${fmtBRL(num(d.valor))}`:''}${d.responsavel?`<br>👤 Responsável: ${esc(d.responsavel)}`:''}${d.por?`<br>📎 Anexado por ${esc(d.por)}`:''}</div></div></div>${d.obs?`<div style="font-size:10px;color:var(--muted);margin-top:6px">📝 ${esc(d.obs)}</div>`:''}<div class="lanc-actions">${d.anexo?`<button class="btn-sm blue" onclick="verAnexoJur(${d.id})">📎 Ver arquivo</button>`:''}${ehJurAcesso()?`<button class="btn-sm navy" onclick="abrirJur(${d.id})">✏️ Editar</button>`:''}${ehDono()?`<button class="btn-sm red" onclick="delJur(${d.id})">🗑</button>`:''}</div></div>`;
+    });
+  });
+  return h;
+}
+function verAnexoJur(id){const d=(S.juridico||[]).find(x=>x.id===id);if(d&&d.anexo)verAnexo(d.anexo);}
+function abrirJur(id){
+  if(!exigir(ehJurAcesso(),'Só dono, financeiro e jurídico anexam documentos jurídicos.'))return;
+  const doc=id?(S.juridico||[]).find(x=>x.id===id):null;S.jurEdit=doc?doc.id:null;
+  g('jurTitle').textContent=doc?'Editar documento jurídico':'Novo documento jurídico';
+  g('jurTitulo').value=doc?doc.titulo:'';g('jurCategoria').value=doc?doc.categoria:'contrato_elaborado';
+  g('jurParte').value=doc?(doc.parte||''):'';g('jurEmpresa').value=doc?(doc.empresa||''):'';g('jurResponsavel').value=doc?(doc.responsavel||''):'';g('jurValor').value=doc?(doc.valor??''):'';g('jurStatus').value=doc?(doc.status||'ativo'):'ativo';g('jurSigilo').checked=!!(doc&&doc.sigilo);g('jurSigilo').disabled=ehJuridico();
+  g('jurData').value=doc?(doc.data||hoje()):hoje();g('jurValidade').value=doc?(doc.validade||''):'';g('jurObs').value=doc?(doc.obs||''):'';g('jurFile').value='';
+  g('jurAnexoAtual').innerHTML=doc&&doc.anexo?`📎 Anexo atual: <strong>${esc(doc.anexo.nome)}</strong> — escolher outro arquivo substitui o atual.`:'';
+  abrirM('modalJur');
+}
+async function salvarJur(){
+  if(!exigir(ehJurAcesso(),'Só dono, financeiro e jurídico anexam documentos jurídicos.'))return;
+  const titulo=g('jurTitulo').value.trim();if(!titulo){toast('⚠️ Informe o título!');return;}
+  const doc=S.jurEdit?(S.juridico||[]).find(x=>x.id===S.jurEdit):null;const antes=doc?JSON.parse(JSON.stringify(doc)):null;
+  let anexo=doc?doc.anexo||null:null;const file=g('jurFile').files&&g('jurFile').files[0];
+  if(file){const meta=await anexoSalvar(file,{bucket:'documentos',caminhoBase:`juridico/${g('jurCategoria').value}`});if(!meta)return;if(anexo)await anexoRemover(anexo);anexo=meta;}
+  const dados={titulo,categoria:g('jurCategoria').value,parte:g('jurParte').value.trim(),empresa:g('jurEmpresa').value.trim(),responsavel:g('jurResponsavel').value.trim(),valor:g('jurValor').value===''?null:num(g('jurValor').value),status:g('jurStatus').value,sigilo:ehJuridico()?!!(doc&&doc.sigilo):g('jurSigilo').checked,data:g('jurData').value||hoje(),validade:g('jurValidade').value||'',obs:g('jurObs').value.trim(),anexo};
+  let alvo=doc;
+  if(doc)Object.assign(doc,dados);else{alvo={id:uid(),por:(S.usuarioAtual&&S.usuarioAtual.nome)||S.email||'',criadoEm:new Date().toISOString(),...dados};S.juridico.push(alvo);}
+  registrarAuditoria(antes?'editar_juridico':'anexar_juridico','juridico',`${titulo} · ${jurCatLabel(alvo.categoria)}${alvo.parte?' · '+alvo.parte:''}`,antes,alvo);
+  salvar();fechar('modalJur');S.jurEdit=null;render();toast('✅ Documento jurídico salvo!');
+}
+function delJur(id){
+  if(!exigir(ehDono(),'Só o dono exclui documento jurídico.'))return;
+  const doc=(S.juridico||[]).find(x=>x.id===id);if(!doc)return;
+  confirmar(`Excluir o documento jurídico <strong>${esc(doc.titulo)}</strong> e o arquivo anexado?`,async()=>{await anexoRemover(doc.anexo);S.juridico=S.juridico.filter(x=>x.id!==id);registrarAuditoria('excluir_juridico','juridico',doc.titulo,doc,null);salvar();render();toast('🗑 Documento jurídico excluído.');});
+}
+
 function listaParceladosPDF(kind){
   const l=(kind==='acordo'?S.acordos:S.contratos).filter(a=>obraOk(a.obra));if(!l.length){toast('Nada cadastrado!');return;}
   let T=0,P=0;
@@ -4391,7 +4493,7 @@ function salvarImpostosCfg(){if(!exigir(ehFinanceiro()))return;RET_KEYS.forEach(
 function baixarArquivo(nome,conteudo,tipo){const b=new Blob([conteudo],{type:tipo}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function exportarBackup(){
   if(!exigir(ehFinanceiro(),'Só financeiro ou dono exporta backup.'))return;
-  const d={versao:3,confirmacoes:S.confirmacoes,fechamentos:S.fechamentos,auditoria:S.auditoria,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,motivos:S.motivos,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,contratos:S.contratos,documentos:S.documentos,boletos:S.boletos,forn:S.forn,itens:S.itens,fpag:S.fpag,custos:S.custos,caixa:S.caixa,contas:S.contas,suprimentos:S.suprimentos,equipamentos:S.equipamentos,equipMovs:S.equipMovs,equipCtrl:S.equipCtrl,cfg:S.cfg};
+  const d={versao:3,confirmacoes:S.confirmacoes,fechamentos:S.fechamentos,auditoria:S.auditoria,gerado:new Date().toISOString(),obras:S.obras,funcs:S.funcs,registros:S.registros,motivos:S.motivos,pagamentos:S.pagamentos,ocorrencias:S.ocorrencias,nfs:S.nfs,acordos:S.acordos,contratos:S.contratos,documentos:S.documentos,juridico:S.juridico,boletos:S.boletos,forn:S.forn,itens:S.itens,fpag:S.fpag,custos:S.custos,caixa:S.caixa,contas:S.contas,suprimentos:S.suprimentos,equipamentos:S.equipamentos,equipMovs:S.equipMovs,equipCtrl:S.equipCtrl,cfg:S.cfg};
   baixarArquivo(`GestaoZeno_backup_${hoje()}.json`,JSON.stringify(d),'application/json');toast('💾 Backup baixado!');
 }
 function importarBackup(inp){
@@ -4400,7 +4502,7 @@ function importarBackup(inp){
   r.onload=()=>{let d;try{d=JSON.parse(r.result);if(!d||!Array.isArray(d.funcs)||!Array.isArray(d.obras))throw 0;}catch{toast('❌ Arquivo de backup inválido');inp.value='';return;}
     confirmar('Restaurar o backup <strong>substitui todos os dados</strong> atuais. Continuar?',()=>{
       S.obras=d.obras;S.funcs=d.funcs;S.registros=d.registros||{};S.motivos=d.motivos||{};S.pagamentos=d.pagamentos||{};S.ocorrencias=d.ocorrencias||{};
-      S.nfs=d.nfs||[];S.confirmacoes=d.confirmacoes||{};S.fechamentos=d.fechamentos||{};S.auditoria=d.auditoria||S.auditoria;S.acordos=d.acordos||[];S.contratos=d.contratos||[];S.documentos=d.documentos||[];S.boletos=d.boletos||[];S.forn=d.forn||[];S.itens=d.itens||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];S.contas=d.contas||[];S.suprimentos=d.suprimentos||[];S.equipamentos=d.equipamentos||[];S.equipMovs=d.equipMovs||[];S.equipCtrl=d.equipCtrl||null;
+      S.nfs=d.nfs||[];S.confirmacoes=d.confirmacoes||{};S.fechamentos=d.fechamentos||{};S.auditoria=d.auditoria||S.auditoria;S.acordos=d.acordos||[];S.contratos=d.contratos||[];S.documentos=d.documentos||[];S.juridico=d.juridico||[];S.boletos=d.boletos||[];S.forn=d.forn||[];S.itens=d.itens||[];S.fpag=d.fpag||[];S.custos=d.custos||[];S.caixa=d.caixa||[];S.contas=d.contas||[];S.suprimentos=d.suprimentos||[];S.equipamentos=d.equipamentos||[];S.equipMovs=d.equipMovs||[];S.equipCtrl=d.equipCtrl||null;
       if(d.cfg)S.cfg={...CFG_DEF,...d.cfg,ret:{...CFG_DEF.ret,...(d.cfg.ret||{})}};
       normalizarDados();registrarAuditoria('importar_backup','sistema','Backup restaurado');salvar();montarSelMes();atualizarSelObra();render();summary();toast('✅ Backup restaurado!');});
     inp.value='';};
@@ -5496,7 +5598,7 @@ function mapaChaves(){
   reg();
   Object.entries(S.pagamentos||{}).forEach(([ck,pf])=>Object.entries(pf).forEach(([fid,d])=>{m[`pag:${ck}:${fid}`]=d;}));
   Object.entries(S.ocorrencias||{}).forEach(([fid,l])=>{if(l&&l.length)m['oc:'+fid]=l;});
-  [['nf','nfs'],['acordo','acordos'],['contrato','contratos'],['doc','documentos'],['boleto','boletos'],['forn','forn'],['fpag','fpag'],['custo','custos'],['cx','caixa'],['conta','contas'],['supr','suprimentos'],['equipmov','equipMovs']].forEach(([p,c])=>S[c].forEach(x=>{m[p+':'+x.id]=x;}));
+  [['nf','nfs'],['acordo','acordos'],['contrato','contratos'],['doc','documentos'],['jur','juridico'],['boleto','boletos'],['forn','forn'],['fpag','fpag'],['custo','custos'],['cx','caixa'],['conta','contas'],['supr','suprimentos'],['equipmov','equipMovs']].forEach(([p,c])=>S[c].forEach(x=>{m[p+':'+x.id]=x;}));
   // Equipamento completo (com valor de compra) só dono/financeiro; suprimentos
   // lê a visão equipview: sem valor de compra, mas COM as fotos (equipamento e
   // placa) e o custo mensal. Líder lê equiprom: fotos, sem valor nenhum.
@@ -5521,6 +5623,7 @@ function setByKey(k,v){
     case 'acordo':upsertArr(S.acordos,+a,v);break;
     case 'contrato':upsertArr(S.contratos,+a,v);break;
     case 'doc':upsertArr(S.documentos,+a,v);break;
+    case 'jur':upsertArr(S.juridico,+a,v);break;
     case 'boleto':upsertArr(S.boletos,+a,v);break;
     case 'forn':upsertArr(S.forn,+a,v);break;
     case 'item':upsertArr(S.itens,+a,v);break;
@@ -5539,9 +5642,9 @@ function setByKey(k,v){
   }
 }
 function aplicarLinhas(rows){
-  S.obras=[];S.funcs=[];S.registros={};S.motivos={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.documentos=[];S.boletos=[];S.forn=[];S.itens=[];S.fpag=[];S.custos=[];S.caixa=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.auditoria=[];_snap={};
+  S.obras=[];S.funcs=[];S.registros={};S.motivos={};S.pagamentos={};S.ocorrencias={};S.nfs=[];S.acordos=[];S.contratos=[];S.documentos=[];S.juridico=[];S.boletos=[];S.forn=[];S.itens=[];S.fpag=[];S.custos=[];S.caixa=[];S.equipCtrl=null;S.confirmacoes={};S.fechamentos={};S.auditoria=[];_snap={};
   rows.forEach(r=>{_snap[r.chave]=JSON.stringify(r.valor);setByKey(r.chave,r.valor);});
-  ['funcs','nfs','acordos','contratos','documentos','boletos','forn','itens','fpag','custos','caixa','contas','suprimentos','equipamentos','equipMovs'].forEach(c=>S[c].sort((x,y)=>x.id-y.id));S.auditoria.sort((x,y)=>(y.em||'').localeCompare(x.em||''));normalizarDados();
+  ['funcs','nfs','acordos','contratos','documentos','juridico','boletos','forn','itens','fpag','custos','caixa','contas','suprimentos','equipamentos','equipMovs'].forEach(c=>S[c].sort((x,y)=>x.id-y.id));S.auditoria.sort((x,y)=>(y.em||'').localeCompare(x.em||''));normalizarDados();
   if(!S.obras.length)S.obras=[...OBRAS_P];
 }
 async function nuvemPull(){
