@@ -5830,7 +5830,7 @@ async function entrarNuvem(user){
     erroLogin('Sem conexão com a nuvem e sem cópia local neste aparelho.');await sb.auth.signOut();return;
   }
   if(!rows.length){
-    if(!ehDono()){erroLogin('A nuvem ainda está vazia. Peça ao Tadeu para enviar os dados primeiro.');await sb.auth.signOut();return;}
+    if(!ehDono()){finalizarEntrada();toast('👋 Bem-vindo! Sua área ainda está vazia — os primeiros registros aparecem aqui assim que forem lançados.');return;}
     const n=`${S.funcs.length} funcionários, ${S.nfs.length} NFs, ${S.caixa.length} lançamentos de caixa`;
     g('loginScreen').classList.add('active');
     confirmar(`A nuvem está <strong>vazia</strong>. Enviar os dados <strong>deste aparelho</strong> (${n}) para a nuvem?<br><br>Faça isso primeiro no aparelho do Tadeu.`,async()=>{
